@@ -105,7 +105,7 @@ export function createMinds(opts = {}, restore = null) {
       const id = 'npc' + ++st.uid;
       const p = () => clamp(rng.range(0, 1) * 0.6 + rng.range(0, 1) * 0.4, 0, 1);
       const npc = {
-        id, name: word(rng, 2, 3), age: rng.int(6, 70), region: region || null,
+        id, name: word(rng, 2, 3), age: rng.int(16, 70), region: region || null,
         role: rng.pick(ROLES[civState.era.index]),
         personality: { openness: p(), conscientiousness: p(), extraversion: p(), agreeableness: p(), neuroticism: p() },
         needs: Object.fromEntries(NEEDS.map((k) => [k, rng.range(0.1, 0.5)])),

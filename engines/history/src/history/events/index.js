@@ -4,6 +4,9 @@ import classical from './classical.js';
 import modern from './modern.js';
 import earthChina from './earth-china.js';
 import earthWorld from './earth-world.js';
+import earthAsia from './earth-asia.js';
+import earthAmericas from './earth-americas.js';
+import earthMideastAfrica from './earth-mideast-africa.js';
 
 const watch = (text, effects, extra = {}) => ({ id: 'watch', label: 'Only watch', hint: 'Let history take its course.', text, effects, ...extra });
 
@@ -111,7 +114,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 export const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 export const TRACK = earth; // real-history events in date order
 export const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

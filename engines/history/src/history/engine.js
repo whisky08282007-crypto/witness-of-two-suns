@@ -111,7 +111,7 @@ function wrap(state, rng, opts) {
     if (!fx) return;
     for (const k of STAT_KEYS) if (fx[k]) addStat(k, fx[k]);
     if (fx.pop) state.population = Math.max(0, state.population * (1 + fx.pop));
-    if (fx.progress) state.progress = Math.max(0, state.progress + fx.progress);
+    if (fx.progress) { state.progress = Math.max(0, state.progress + fx.progress); clampToHistory(); }
     if (fx.influence) state.influence = clamp(state.influence + fx.influence, 0, MAX_INFLUENCE);
     for (const f of fx.flags || []) if (!has(f)) state.flags[f] = state.year;
     for (const f of fx.unflag || []) delete state.flags[f];
@@ -139,7 +139,8 @@ function wrap(state, rng, opts) {
     if (def.track && !forced) return false; // track events fire only through the chronology cursor
     if (def.notTrack && def.notTrack.includes(state.track)) return false;
     const [lo, hi] = def.era || [0, ERAS.length - 1];
-    if (state.eraIndex < lo || state.eraIndex > (hi ?? lo)) return false;
+    // Real-history events are timed by the chronology cursor, so their era range is not checked.
+    if (!def.track && (state.eraIndex < lo || state.eraIndex > (hi ?? lo))) return false;
     if (def.chained && !forced) return false;
     const last = state.fired[def.id];
     if (last !== undefined) {
@@ -198,7 +199,7 @@ function wrap(state, rng, opts) {
       tags: def.tags || [],
       era: era().id,
       year: state.year,
-      deadline: state.year + (def.window ?? era().window),
+      deadline: state.year + (def.window ?? (def.track ? era().window / 4 : era().window)),
       source,
       vars: v,
       relic: extra.relic,
@@ -335,6 +336,14 @@ function wrap(state, rng, opts) {
       if (gap > 0) bonus += Math.min(0.6, 0.12 * gap) * (rd.pace ?? 1);
     }
     return bonus;
+  }
+
+  // The calendar waits for history: progress may not run past the next real event that is still to come.
+  function clampToHistory() {
+    if (state.track === 'myth' || state.trackCursor >= TRACK.length) return;
+    const [a, b] = era().dates;
+    const limit = TRACK[state.trackCursor].date + (b - a) * 0.01;
+    if (limit < b) state.progress = Math.min(state.progress, Math.max(0, (limit - a) / (b - a)));
   }
 
   // Calendar year on the real-history track, from era and progress.
@@ -482,14 +491,23 @@ function wrap(state, rng, opts) {
     // Real-history chronology: fire every track event whose date has been reached, in order.
     if (state.track !== 'myth') {
       const hy = histYear();
-      // Wait while a track event is still open, so its outcome can unlock or block the next ones.
-      while (state.alive && state.trackCursor < TRACK.length && TRACK[state.trackCursor].date <= hy && !state.pending.some((x) => x.source === 'history')) {
+      const tol = (era().dates[1] - era().dates[0]) * 0.01;
+      while (state.alive && state.trackCursor < TRACK.length && TRACK[state.trackCursor].date <= hy) {
+        // Wait while a track event is open, so its outcome can unlock or block the next ones; but history
+        // doesn't wait forever: once the next dated event is overdue, the open one resolves as recorded.
+        const open = state.pending.filter((x) => x.source === 'history');
+        if (open.length) {
+          if (TRACK[state.trackCursor].date + tol > hy) break;
+          for (const inst of open) resolve(inst, inst.defaultChoice, false);
+        }
         const def = TRACK[state.trackCursor++];
         if (def.track !== state.track || state.fired[def.id] !== undefined) continue;
         if (def.chained && !state.unlocked[def.id]) continue;
         if (eligible(def, p, { forced: true })) fire(def, 'history');
       }
     }
+
+    clampToHistory();
 
     // Random events.
     if (state.alive) {
@@ -518,7 +536,7 @@ function wrap(state, rng, opts) {
     // Era advance (with gate events).
     if (state.progress >= 1) {
       // Milestones: real-history events that must play out before this era can end (in data order).
-      const ms = EVENTS.find((d) => d.milestone && (d.era?.[1] ?? d.era?.[0]) === state.eraIndex && state.fired[d.id] === undefined && eligible(d, p, { forced: true }));
+      const ms = EVENTS.find((d) => d.milestone && !d.track && (d.era?.[1] ?? d.era?.[0]) === state.eraIndex && state.fired[d.id] === undefined && eligible(d, p, { forced: true }));
       if (ms) {
         if (!state.pending.some((x) => x.id === ms.id)) fire(ms, 'milestone');
         state.progress = Math.min(state.progress, 1.2);

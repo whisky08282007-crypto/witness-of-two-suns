@@ -197,6 +197,29 @@ const STAT_INFO = {
 return { ERAS, STAT_KEYS, STAT_INFO };
 })();
 
+/* ---- events/earth-helpers.js ---- */
+const { eraForDate, earthEvent, asItHappened } = (() => {
+// Shared helpers for real-history event files.
+
+
+// Era index whose calendar span contains a date (negative = BCE).
+function eraForDate(date) {
+  const i = ERAS.findIndex((e) => date < e.dates[1]);
+  return i < 0 ? ERAS.length - 1 : i;
+}
+
+// Builds a real-history event: era from its date, default choice = as recorded.
+function earthEvent(o) {
+  const i = eraForDate(o.date);
+  return { track: 'earth', weight: 5, era: [i, Math.min(i + 1, ERAS.length - 1)], ...o, default: 'history' };
+}
+
+const asItHappened = (text, effects, extra = {}) =>
+  ({ id: 'history', label: 'Let it happen as recorded', hint: 'History takes its documented course.', text, effects, ...extra });
+
+return { eraForDate, earthEvent, asItHappened };
+})();
+
 /* ---- events/ancient.js ---- */
 const { ancient } = (() => {
 // Events of the Wandering (0), First Fields (1) and River Cities (2).
@@ -2128,9 +2151,700 @@ const earthWorld = [
 return { earthWorld };
 })();
 
+/* ---- events/earth-asia.js ---- */
+const { earthAsia } = (() => {
+// Real-history track: India, Korea, Japan and Southeast Asia, to 1919.
+const E = earthEvent; const H = asItHappened;
+
+const earthAsia = [
+  // ---------------- India ----------------
+  E({ id: 'in-indus-decline', date: -1900, tags: ['climate', 'collapse'], weightBy: { heat: 2 },
+    title: 'The Cities of the Indus Empty',
+    text: 'Mohenjo-daro and Harappa had grid streets, drains and standard bricks. Now the monsoon is weakening and the Ghaggar-Hakra river is drying up.',
+    source: 'Kenoyer, Ancient Cities of the Indus Valley Civilization (1998); Giosan et al., PNAS 2012 on monsoon decline.',
+    choices: [
+      { id: 'wells', label: 'Teach them to dig deep wells and store water', hint: 'The cities endure.', cost: 2,
+        text: 'Stepwells and reservoirs carry the cities through the dry centuries.', effects: { food: 8, flags: ['irrigation'] } },
+      H('Over generations the great cities are abandoned. People move east to smaller villages, and the Indus script is never read again.', { pop: -0.08, knowledge: -6 }),
+    ] }),
+  E({ id: 'in-buddha', date: -528, tags: ['faith', 'culture'],
+    title: 'Under the Bodhi Tree',
+    text: 'Siddhartha Gautama, a prince of the Shakya clan, has left his palace and tried every austerity. At Bodh Gaya he sits beneath a fig tree, resolved not to rise until he understands suffering.',
+    source: 'Pali Canon (Majjhima Nikaya 36); Gombrich, Theravada Buddhism (2006). Dates are uncertain by a century.',
+    choices: [
+      H('He rises with the Middle Way and the Four Noble Truths, and teaches for forty-five years. His followers carry the teaching across Asia.', { faith: 8, cohesion: 6, flags: ['buddhism'] }),
+    ] }),
+  E({ id: 'in-chandragupta', date: -321, figure: 'chandragupta', tags: ['war', 'politics'], big: true,
+    title: 'The Brahmin and the Boy',
+    text: 'The scholar Chanakya, humiliated at the Nanda court, has trained a young man named Chandragupta to overthrow the dynasty. Alexander\'s garrisons are leaving the Punjab.',
+    source: 'Plutarch, Life of Alexander 62; Justin XV.4; Megasthenes, Indica (fragments); the Arthashastra.',
+    choices: [
+      { id: 'restraint', label: 'Temper Chanakya\'s ruthlessness', hint: 'A gentler empire.', cost: 2,
+        text: 'The Maurya state is built with fewer spies and poisons. It is still the largest India has seen.', effects: { stability: 6, cohesion: 6, flags: ['empire'] } },
+      H('Chandragupta takes Pataliputra and the Punjab, and later trades 500 war elephants to Seleucus for the eastern satrapies. Chanakya\'s Arthashastra lays out statecraft without illusions.', { stability: 10, flags: ['empire', 'statecraft'] }),
+    ] }),
+  E({ id: 'in-aryabhata', date: 499, tags: ['science'],
+    title: 'The Aryabhatiya',
+    text: 'At twenty-three, the astronomer Aryabhata of Kusumapura writes that the Earth turns on its axis, and computes pi to four decimal places.',
+    source: 'Aryabhatiya (499 CE); Plofker, Mathematics in India (2009). Place-value notation with zero is fully attested by Brahmagupta (628).',
+    choices: [
+      { id: 'spread', label: 'Carry his numerals to the West centuries early', hint: 'Faster mathematics everywhere.', cost: 2,
+        text: 'Merchants carry the nine digits and the zero west. Bookkeeping and astronomy leap ahead.', effects: { knowledge: 10, progress: 0.06, flags: ['mathematics', 'place-value'] } },
+      H('Indian astronomy and place-value numerals flourish. They reach Baghdad by the 9th century and Europe through al-Khwarizmi and Fibonacci.', { knowledge: 8, flags: ['mathematics', 'place-value'] }),
+    ] }),
+  E({ id: 'in-nalanda', date: 1193, tags: ['culture', 'war'], big: true,
+    title: 'The Burning of Nalanda',
+    text: 'Nalanda has taught monks from China, Korea and Tibet for seven centuries; Xuanzang studied here. Raiders under Bakhtiyar Khilji are sweeping through Bihar.',
+    source: 'Minhaj-i-Siraj, Tabaqat-i Nasiri; Dharmasvamin\'s Tibetan account (1234–36). The date and extent of the destruction are debated.',
+    choices: [
+      { id: 'carry', label: 'Lead the monks to carry the library to Tibet in time', hint: 'Knowledge saved.', cost: 2,
+        text: 'Mule trains of manuscripts cross the Himalaya. Much of Nalanda\'s learning survives in Tibetan monasteries.', effects: { knowledge: 4, flags: ['scattered-scrolls'] } },
+      H('The monks are killed or scattered; by tradition the library burns for months. Buddhism fades from the land of its birth.', { knowledge: -8, faith: -4 }),
+    ] }),
+  E({ id: 'in-timur-delhi', date: 1398, tags: ['war'],
+    title: 'Timur at Delhi',
+    text: 'Timur, the lame conqueror from Samarkand, crosses the Indus. The Tughluq sultan\'s army waits outside Delhi with war elephants.',
+    source: 'Timur\'s memoir (Malfuzat, of disputed authorship); Sharaf al-Din Yazdi, Zafarnama.',
+    choices: [
+      { id: 'bargain', label: 'Persuade the sultan to pay him off', hint: 'Spare the city.', cost: 2,
+        text: 'Gold changes hands and Timur turns back. Delhi is spared.', effects: { food: -4 } },
+      H('Timur scatters the elephants with burning camels, massacres prisoners and sacks Delhi. He leaves with its artisans and leaves the sultanate broken.', { pop: -0.04, stability: -10, knowledge: -3 }),
+    ] }),
+  E({ id: 'in-panipat', date: 1526, figure: 'babur', tags: ['war'], big: true,
+    title: 'The First Battle of Panipat',
+    text: 'Babur, a descendant of Timur and Genghis Khan, has lost his homeland in Ferghana. With 12,000 men, cannon and matchlocks, he meets the Lodi sultan\'s 100,000 at Panipat.',
+    source: 'Baburnama (Babur\'s memoirs); Dale, The Garden of the Eight Paradises (2004).',
+    choices: [
+      { id: 'lodi', label: 'Let the Lodi elephants break his line', hint: 'No Mughal empire.', cost: 3,
+        text: 'Babur retreats to Kabul. India stays a patchwork of sultanates and Rajput kingdoms.', effects: { cohesion: -4 } },
+      H('Gunpowder wins. Ibrahim Lodi dies on the field, and Babur founds the Mughal Empire. In his memoirs he complains about India\'s lack of good melons.', { stability: 8, flags: ['gunpowder', 'mughal'] }),
+    ] }),
+  E({ id: 'in-akbar', date: 1579, figure: 'akbar', tags: ['faith', 'politics'], big: true, req: { flags: ['mughal'] },
+    title: 'The House of Worship',
+    text: 'The emperor Akbar, who cannot read, has scholars of every faith (Sunni, Shia, Hindu, Jain, Zoroastrian and Jesuit) debate before him at Fatehpur Sikri.',
+    source: 'Abu\'l-Fazl, Akbarnama and Ain-i-Akbari; Badauni, Muntakhab-ut-Tawarikh (a critical contemporary).',
+    choices: [
+      { id: 'law', label: 'Have him make tolerance law that outlives him', hint: 'Lasting religious peace.', cost: 3,
+        text: 'Equal standing for all faiths becomes a founding law of the empire, binding on his heirs.', effects: { cohesion: 14, stability: 6, flags: ['tolerance', 'mughal-tolerance'] } },
+      H('He abolishes the jizya tax on non-Muslims, marries Rajput princesses, and even founds a court creed of his own. His tolerance is personal; it will not survive his great-grandson.', { cohesion: 10, faith: -2, flags: ['tolerance'] }),
+    ] }),
+  E({ id: 'in-taj', date: 1632, tags: ['building'],
+    title: 'A Tomb of White Marble',
+    text: 'Mumtaz Mahal has died giving birth to her fourteenth child. The grieving emperor Shah Jahan orders a tomb on the Yamuna at Agra.',
+    source: 'Lahori, Padshahnama; Koch, The Complete Taj Mahal (2006).',
+    choices: [
+      H('Twenty thousand workers labour for twenty years. The Taj Mahal is finished, and the treasury is heavily drained.', { faith: 6, cohesion: 4, food: -4 }),
+    ] }),
+  E({ id: 'in-aurangzeb', date: 1679, figure: 'aurangzeb', tags: ['faith', 'politics'], req: { flags: ['mughal'] },
+    title: 'The Jizya Returns',
+    text: 'Aurangzeb took the throne by killing his brother Dara Shikoh, who had translated the Upanishads into Persian. Now he moves to reimpose the tax on non-Muslims.',
+    source: 'Saqi Musta\'idd Khan, Maasir-i-Alamgiri; Truschke, Aurangzeb (2017).',
+    choices: [
+      { id: 'dara', label: 'Let Dara Shikoh win the war of succession instead', hint: 'A tolerant Mughal India.', cost: 4,
+        text: 'Dara rules as a philosopher-king. The Rajputs and Marathas stay loyal; the empire holds together.', effects: { cohesion: 10, stability: 8, knowledge: 4 } },
+      H('The jizya returns. Rajput, Maratha and Sikh revolts drain the empire for decades. When Aurangzeb dies in 1707, it begins to fall apart.', { cohesion: -10, stability: -6 }),
+    ] }),
+  E({ id: 'in-plassey', date: 1757, figure: 'clive', tags: ['war', 'politics'], big: true,
+    title: 'Plassey',
+    text: 'The young Nawab of Bengal has taken Calcutta from the East India Company. Robert Clive has 3,000 men against 50,000, and a secret deal with the Nawab\'s commander, Mir Jafar.',
+    source: 'Clive\'s dispatches; Dalrymple, The Anarchy (2019).',
+    choices: [
+      { id: 'loyal', label: 'Keep Mir Jafar loyal to the Nawab', hint: 'The Company is expelled.', cost: 3,
+        text: 'Mir Jafar\'s cavalry charge. The Company is driven out of Bengal, and British rule in India may never begin.', effects: { stability: 6, cohesion: 4 } },
+      H('Mir Jafar\'s troops stand aside, and rain soaks the Nawab\'s powder. The Company becomes ruler of Bengal. Within a century it rules most of India.', { stability: -6, flags: ['colonies', 'company-raj'] }),
+    ] }),
+  E({ id: 'in-bengal-famine', date: 1770, tags: ['famine'], req: { flags: ['company-raj'] },
+    title: 'The Bengal Famine',
+    text: 'The monsoon has failed. The Company keeps collecting land revenue, and its agents hoard rice.',
+    source: 'Company revenue records; Hunter, The Annals of Rural Bengal (1868). Estimates of deaths range up to 10 million.',
+    choices: [
+      { id: 'remit', label: 'Make the Company remit the revenue and open granaries', hint: 'Fewer dead.', cost: 2,
+        text: 'Revenue is suspended and grain is distributed. The famine is terrible but brief.', effects: { pop: -0.01, food: 6, flags: ['granaries'] } },
+      H('Perhaps a third of Bengal\'s people die. The Company\'s revenue that year is higher than before.', { pop: -0.03, food: -10, cohesion: -8 }),
+    ] }),
+  E({ id: 'in-1857', date: 1857, tags: ['war', 'politics'], big: true, req: { flags: ['company-raj'] },
+    title: 'The Rising of 1857',
+    text: 'Sepoys at Meerut have refused new rifle cartridges said to be greased with cow and pig fat. They shoot their officers and march on Delhi to restore the old Mughal emperor.',
+    source: 'Dalrymple, The Last Mughal (2006); Kaye & Malleson, History of the Indian Mutiny.',
+    choices: [
+      { id: 'reform', label: 'Push London to answer with reform, not reprisals', hint: 'Less bloodshed.', cost: 3,
+        text: 'An amnesty and Indian seats in government end the rising sooner, and with less hatred.', effects: { cohesion: 8, stability: 4 } },
+      H('The rising is crushed with mass hangings and cannon. The last Mughal is exiled to Rangoon. The Crown replaces the Company: the British Raj begins.', { pop: -0.005, cohesion: -10, flags: ['raj'] }),
+    ] }),
+  E({ id: 'in-congress', date: 1885, tags: ['politics'],
+    title: 'The Indian National Congress',
+    text: 'Seventy-two delegates meet in Bombay to found a national congress. They ask, politely, for a greater share in their own government.',
+    source: 'Report of the first Indian National Congress (1885); Sarkar, Modern India (1983).',
+    choices: [
+      H('The Congress meets every year. Within a generation it becomes the voice of Indian independence.', { cohesion: 6, flags: ['indian-nationalism'] }),
+    ] }),
+  E({ id: 'in-gandhi', date: 1915, figure: 'gandhi', tags: ['politics', 'faith'], big: true,
+    title: 'The Lawyer Comes Home',
+    text: 'Mohandas Gandhi, a lawyer once thrown off a first-class train in South Africa, comes home after twenty-one years there. He brings a method he calls satyagraha: nonviolent resistance.',
+    source: 'Gandhi, An Autobiography: The Story of My Experiments with Truth (1927); Guha, Gandhi Before India (2013).',
+    choices: [
+      { id: 'stay', label: 'Keep him in South Africa', hint: 'Indian independence takes another path.', cost: 2,
+        text: 'Gandhi stays in Durban. Indian nationalism is led by men more willing to use violence.', effects: { cohesion: -4 } },
+      H('He travels India third class, learns its villages, and leads the indigo farmers of Champaran in his first Indian campaign.', { cohesion: 8, flags: ['nonviolence'] }),
+    ] }),
+  E({ id: 'in-amritsar', date: 1919, tags: ['politics', 'war'], big: true, req: { flags: ['raj'] },
+    title: 'Jallianwala Bagh',
+    text: 'On 13 April 1919, a crowd gathers in a walled garden at Amritsar for the Baisakhi festival. General Dyer arrives with fifty riflemen and blocks the only exit.',
+    source: 'Hunter Committee report (1920); Collett, The Butcher of Amritsar (2005).',
+    choices: [
+      { id: 'stop', label: 'Make an officer refuse the order to fire', hint: 'No massacre.', cost: 3,
+        text: 'A subaltern lowers his rifle, and the others follow. The crowd disperses.', effects: { cohesion: 4 } },
+      H('They fire for ten minutes, without warning, into the crowd. Hundreds die. India\'s loyalty to the Empire dies with them.', { cohesion: -10, stability: -6, flags: ['independence-movement'] }),
+    ] }),
+
+  // ---------------- Korea ----------------
+  E({ id: 'kr-silla-unification', date: 676, tags: ['war', 'politics'],
+    title: 'Silla Unites the Peninsula',
+    text: 'Allied with Tang China, the kingdom of Silla has destroyed Baekje and Goguryeo. Now the Tang want the whole peninsula for themselves.',
+    source: 'Kim Busik, Samguk Sagi (1145); Seth, A Concise History of Korea (2006).',
+    choices: [
+      H('Silla turns on its ally and drives the Tang armies north. For the first time most of Korea is one kingdom.', { cohesion: 8, stability: 6, flags: ['korea-united'] }),
+    ] }),
+  E({ id: 'kr-tripitaka', date: 1251, tags: ['faith', 'culture'],
+    title: 'Eighty Thousand Blocks',
+    text: 'The Mongols burned Goryeo\'s first set of Buddhist scripture blocks. The court, besieged on Ganghwa Island, orders them carved again in hope of divine protection.',
+    source: 'Tripitaka Koreana at Haeinsa (UNESCO Memory of the World).',
+    choices: [
+      H('81,258 woodblocks are carved without a single known error. They survive at Haeinsa to this day.', { faith: 6, knowledge: 4 }),
+    ] }),
+  E({ id: 'kr-wihwa', date: 1388, figure: 'yi-seonggye', tags: ['politics', 'war'], big: true,
+    title: 'The Retreat from Wihwa Island',
+    text: 'General Yi Seong-gye has been ordered to invade Ming China. Camped on an island in the Yalu, with rivers flooding and men deserting, he must choose: obey, or turn back.',
+    source: 'Goryeosa (History of Goryeo); Taejo Sillok.',
+    choices: [
+      { id: 'obey', label: 'Make him obey and invade', hint: 'War with the Ming.', cost: 2,
+        text: 'The army crosses and is destroyed by the Ming. Goryeo staggers on, humbled.', effects: { pop: -0.01, stability: -8 } },
+      H('He turns the army around, seizes the capital, and four years later founds the Joseon dynasty, which will rule Korea for five centuries.', { stability: 10, flags: ['joseon'] }),
+    ] }),
+  E({ id: 'kr-hangul', date: 1443, figure: 'sejong', tags: ['culture', 'discovery'], big: true,
+    title: 'The Correct Sounds for the People',
+    text: 'King Sejong sees that common people cannot write in Chinese characters. He and his scholars design an alphabet of 28 letters, shaped after the mouth and tongue.',
+    source: 'Hunminjeongeum Haerye (1446, UNESCO Memory of the World); Sejong Sillok.',
+    choices: [
+      { id: 'adopt', label: 'Win over the scholars who resist it', hint: 'Mass literacy early.', cost: 2,
+        text: 'Hangul is taught in every village school. Korea becomes one of the most literate societies on Earth, centuries early.', effects: { knowledge: 12, cohesion: 6, flags: ['literacy', 'hangul'] } },
+      H('Hangul is promulgated in 1446. Scholar-officials scorn it as "vulgar script", but women, monks and commoners use it, and it endures.', { knowledge: 6, flags: ['hangul'] }),
+    ] }),
+  E({ id: 'kr-imjin', date: 1592, figure: 'yi-sunsin', tags: ['war'], big: true,
+    title: 'The Turtle Ships',
+    text: 'Toyotomi Hideyoshi has invaded Korea with 150,000 men to open a road to China. Seoul falls in three weeks. At sea, Admiral Yi Sun-sin waits with a handful of armoured ships.',
+    source: 'Yi Sun-sin, Nanjung Ilgi (War Diary); Ryu Seong-ryong, Jingbirok; Hawley, The Imjin War (2005).',
+    choices: [
+      H('Yi wins every battle he fights, cutting Japanese supply lines. Ming armies arrive, and after seven years Hideyoshi dies and the Japanese withdraw. Yi is killed by a bullet in his last battle.', { pop: -0.02, cohesion: 6, stability: -6 }),
+    ] }),
+  E({ id: 'kr-gapsin', date: 1884, tags: ['politics'],
+    title: 'The Gapsin Coup',
+    text: 'Young reformers led by Kim Ok-gyun, inspired by Meiji Japan, stage a coup in Seoul to modernise Korea in three days.',
+    source: 'Kim Ok-gyun, Gapsin Illok; Deuchler, Confucian Gentlemen and Barbarian Envoys (1977).',
+    choices: [
+      { id: 'succeed', label: 'Hold off the Chinese garrison', hint: 'A modernising Korea.', cost: 3,
+        text: 'The reform government survives. Korea modernises on its own terms and stays independent.', effects: { progress: 0.08, stability: 4, flags: ['korea-reform'] } },
+      H('Chinese troops crush the coup after three days. The reformers flee to Japan. Korea remains a prize between China and Japan.', { stability: -6 }),
+    ] }),
+  E({ id: 'kr-annexation', date: 1910, tags: ['politics', 'war'], req: { not: ['korea-reform'] },
+    title: 'Annexation',
+    text: 'Japan has beaten both China and Russia. In 1910 it formally annexes Korea.',
+    source: 'Japan–Korea Annexation Treaty (1910); Duus, The Abacus and the Sword (1995).',
+    choices: [
+      H('Korea becomes a Japanese colony for thirty-five years. On 1 March 1919, millions march for independence and are met with bullets.', { cohesion: -8, stability: -6 }),
+    ] }),
+
+  // ---------------- Japan ----------------
+  E({ id: 'jp-himiko', date: 239, figure: 'himiko', tags: ['politics', 'faith'],
+    title: 'The Shaman Queen',
+    text: 'Envoys from the land of Wa arrive at the Wei court. They serve a queen, Himiko, who "occupies herself with magic and sorcery" and is seldom seen.',
+    source: 'Records of the Three Kingdoms (Sanguozhi), Wei book, "Account of the Wa" (Wajinden).',
+    choices: [
+      H('The Wei emperor names her "Queen of Wa, Friend of Wei" and sends a hundred bronze mirrors. After she dies, war breaks out until a girl of thirteen is made queen.', { faith: 6, stability: 4 }),
+    ] }),
+  E({ id: 'jp-taika', date: 645, tags: ['politics'],
+    title: 'The Taika Reforms',
+    text: 'Prince Naka no Ōe and Nakatomi no Kamatari have assassinated the head of the overbearing Soga clan in front of the empress. Now they plan to remake Japan on the Chinese model.',
+    source: 'Nihon Shoki (720), books 24–25.',
+    choices: [
+      H('Land becomes the emperor\'s, a census and tax system are set up, and a Chinese-style bureaucracy is built. Nakatomi\'s descendants, the Fujiwara, will dominate the court for centuries.', { stability: 8, knowledge: 4, flags: ['law'] }),
+    ] }),
+  E({ id: 'jp-genji', date: 1008, tags: ['culture'],
+    title: 'The Tale of Genji',
+    text: 'In the Heian court, a lady-in-waiting known as Murasaki Shikibu is writing a long story about a shining prince and his loves.',
+    source: 'Murasaki Shikibu, Diary (Murasaki Shikibu Nikki); Genji Monogatari.',
+    choices: [
+      H('Fifty-four chapters, written in kana, the women\'s script. It is often called the world\'s first novel.', { knowledge: 4, cohesion: 4 }),
+    ] }),
+  E({ id: 'jp-kamakura', date: 1192, tags: ['politics', 'war'],
+    title: 'The First Shogun',
+    text: 'The Minamoto have destroyed the Taira clan at Dan-no-ura, where the child emperor drowned. Minamoto no Yoritomo takes the title shogun.',
+    source: 'Azuma Kagami; The Tale of the Heike.',
+    choices: [
+      H('Real power passes from the imperial court to warrior governments. Samurai will rule Japan for nearly 700 years.', { stability: 6, flags: ['shogunate'] }),
+    ] }),
+  E({ id: 'jp-honnoji', date: 1582, figure: 'nobunaga', tags: ['war', 'politics'], big: true,
+    title: 'Honnō-ji',
+    text: 'Oda Nobunaga has nearly unified Japan with massed musketeers. He is staying at Honnō-ji temple in Kyoto with a small guard. His general Akechi Mitsuhide is marching with 13,000 men, supposedly to the western front.',
+    source: 'Ōta Gyūichi, Shinchō Kōki; Luís Fróis\'s letters.',
+    choices: [
+      { id: 'warn', label: 'Warn Nobunaga in a dream', hint: 'Nobunaga unifies Japan.', cost: 3,
+        text: 'Nobunaga escapes, crushes Akechi, and completes unification. His Japan stays open to trade and missionaries.', effects: { stability: 8, flags: ['open-japan'] } },
+      H('"The enemy is at Honnō-ji!" Akechi attacks; Nobunaga dies in the burning temple. Toyotomi Hideyoshi avenges him and finishes the unification.', { stability: -4 }),
+    ] }),
+  E({ id: 'jp-sekigahara', date: 1600, figure: 'ieyasu', tags: ['war', 'politics'], big: true,
+    title: 'Sekigahara',
+    text: 'Hideyoshi is dead. On a foggy morning at Sekigahara, Tokugawa Ieyasu\'s eastern army faces the western coalition. The young lord Kobayakawa Hideaki watches from a hill, undecided.',
+    source: 'Bryant, Sekigahara 1600 (1995); Sansom, A History of Japan 1334–1615.',
+    choices: [
+      { id: 'west', label: 'Keep Kobayakawa loyal to the West', hint: 'No Tokugawa shogunate.', cost: 3,
+        text: 'The Tokugawa are beaten. Japan returns to rival lords and open ports.', effects: { stability: -6, flags: ['open-japan'] } },
+      H('Ieyasu\'s musketeers fire on Kobayakawa\'s hill, and he switches sides. Ieyasu wins and founds the Tokugawa shogunate: 250 years of peace.', { stability: 12, flags: ['tokugawa'] }),
+    ] }),
+  E({ id: 'jp-sakoku', date: 1639, tags: ['politics', 'trade'], req: { flags: ['tokugawa'], not: ['open-japan'] },
+    title: 'The Closed Country',
+    text: 'After the Christian-led Shimabara rebellion, the shogunate expels the Portuguese. Only the Dutch, on a tiny island at Nagasaki, may trade.',
+    source: 'Sakoku edicts (1633–1639); Toby, State and Diplomacy in Early Modern Japan (1984).',
+    choices: [
+      { id: 'open', label: 'Keep a window open for books and scholars', hint: 'Japan learns from the world.', cost: 2,
+        text: 'Foreign books are allowed. "Dutch learning" spreads a century early.', effects: { knowledge: 8, flags: ['dutch-learning'] } },
+      H('Japan closes for two centuries. Peace, cities and arts flourish, but its guns and ships fall far behind.', { stability: 8, knowledge: -2 }),
+    ] }),
+  E({ id: 'jp-tsushima', date: 1905, tags: ['war'], big: true, req: { flags: ['meiji'] },
+    title: 'Tsushima',
+    text: 'Russia\'s Baltic Fleet has sailed halfway round the world to relieve Port Arthur. Admiral Tōgō waits in the Tsushima Strait.',
+    source: 'Tōgō\'s battle report; Corbett, Maritime Operations in the Russo-Japanese War (1914).',
+    choices: [
+      H('The Russian fleet is annihilated. For the first time in the modern age, an Asian power defeats a European one. Revolution breaks out in Russia.', { stability: 4, flags: ['japan-empire'] }),
+    ] }),
+
+  // ---------------- Southeast Asia ----------------
+  E({ id: 'sea-angkor', date: 1150, figure: 'suryavarman', tags: ['building', 'faith'],
+    title: 'Angkor Wat',
+    text: 'King Suryavarman II of the Khmer is completing a temple to Vishnu at Angkor. Its five towers represent Mount Meru, and its reservoirs feed a city of perhaps a million.',
+    source: 'Angkor inscriptions; Zhou Daguan, The Customs of Cambodia (1297); Evans et al., PNAS 2007 (lidar).',
+    choices: [
+      { id: 'water', label: 'Help the engineers prepare the reservoirs for drought', hint: 'Angkor lasts.', cost: 2,
+        text: 'Stronger canals carry Angkor through the dry decades of the 14th century.', effects: { food: 8, flags: ['irrigation'] } },
+      H('Angkor Wat becomes the largest religious building on Earth. Two centuries later, alternating megadroughts and floods wreck the waterworks, and the city declines.', { faith: 8 }),
+    ] }),
+  E({ id: 'sea-majapahit', date: 1336, tags: ['politics', 'trade'],
+    title: 'The Palapa Oath',
+    text: 'Gajah Mada, chief minister of the Javanese kingdom of Majapahit, vows to eat no spice until the archipelago is united.',
+    source: 'Pararaton; Nagarakretagama (1365).',
+    choices: [
+      H('Majapahit\'s fleets bind the islands into a trading empire from Sumatra to New Guinea.', { cohesion: 6, flags: ['trade'] }),
+    ] }),
+  E({ id: 'sea-krakatoa', date: 1883, tags: ['disaster'], weightBy: { tidal: 4 },
+    title: 'Krakatoa',
+    text: 'The volcano in the Sunda Strait has been rumbling since May. On 27 August 1883 it explodes.',
+    source: 'Royal Society report (Symons, 1888); Winchester, Krakatoa (2003).',
+    choices: [
+      { id: 'warn', label: 'Drive the coastal villages uphill the day before', hint: 'Lives saved.', cost: 2,
+        text: 'The tsunamis find empty villages.', effects: { faith: 4 } },
+      H('The blast is heard 4,800 km away. Tsunamis kill over 36,000 people, and the ash cools the world for a year.', { pop: -0.0001, mods: [{ id: 'volcanic-winter', label: 'Volcanic winter', beats: 4, pressure: { cold: 0.1 } }] }),
+    ] }),
+  E({ id: 'sea-rizal', date: 1896, figure: 'rizal', tags: ['politics'],
+    title: 'The Execution of Rizal',
+    text: 'José Rizal, doctor and novelist, wrote two novels exposing Spanish colonial rule. He never called for revolution, but the revolution has begun, and Spain blames him.',
+    source: 'Rizal, Noli Me Tángere (1887) and El Filibusterismo (1891); Guerrero, The First Filipino (1963).',
+    choices: [
+      { id: 'pardon', label: 'Win him a pardon', hint: 'A reformer lives.', cost: 2,
+        text: 'Rizal is exiled to Spain. His voice shapes a gentler path to independence.', effects: { cohesion: 4 } },
+      H('He is shot by firing squad in Manila. His martyrdom inflames the revolution, and two years later the Philippines declares independence, only to be seized by the United States.', { cohesion: -4, flags: ['independence-movement'] }),
+    ] }),
+];
+
+return { earthAsia };
+})();
+
+/* ---- events/earth-americas.js ---- */
+const { earthAmericas } = (() => {
+// Real-history track: the Americas, to 1919.
+const E = earthEvent; const H = asItHappened;
+
+const earthAmericas = [
+  E({ id: 'am-maize', date: -7000, tags: ['discovery'],
+    title: 'The Grass That Became Maize',
+    text: 'In the Balsas valley of Mexico, people gather a wild grass called teosinte. Its ears are the size of a finger, with a dozen hard seeds.',
+    source: 'Piperno et al., PNAS 2009 (maize starch at Xihuatoxtla, c. 8700 BP); Matsuoka et al., PNAS 2002.',
+    choices: [
+      { id: 'select', label: 'Guide them to save the biggest ears', hint: 'Farming sooner.', cost: 1,
+        text: 'Generation by generation, the ears grow fat. Villages appear centuries early.', effects: { food: 10, progress: 0.05, flags: ['maize'] } },
+      H('Over thousands of years of careful selection, teosinte becomes maize. It will one day feed half the world.', { food: 4, flags: ['maize'] }),
+    ] }),
+  E({ id: 'am-caral', date: -2600, tags: ['building'],
+    title: 'The Pyramids of Caral',
+    text: 'In the Supe valley of Peru, people are building platform mounds and sunken plazas. They have no pottery and no sign of warfare. They grow cotton and trade it for fish from the coast.',
+    source: 'Shady Solís et al., Science 2001 (radiocarbon dates for Caral).',
+    choices: [
+      H('Caral becomes one of the oldest cities in the Americas, contemporary with the pyramids of Egypt. Its knotted cords may be early quipu.', { stability: 6, flags: ['quipu'] }),
+    ] }),
+  E({ id: 'am-olmec', date: -1200, tags: ['culture', 'faith'],
+    title: 'The Colossal Heads',
+    text: 'On the Gulf coast of Mexico, the Olmec carve giant basalt heads of their rulers, each weighing up to 40 tonnes, and drag the stone from mountains 80 km away.',
+    source: 'Diehl, The Olmecs: America\'s First Civilization (2004).',
+    choices: [
+      H('The Olmec ballgame, calendar and jaguar gods spread across Mesoamerica. Every later civilization there inherits something from them.', { faith: 6, cohesion: 4 }),
+    ] }),
+  E({ id: 'am-maya-zero', date: 357, tags: ['science'],
+    title: 'The Long Count',
+    text: 'Maya scribes carve dates counting days from a creation point in 3114 BCE. To do it, they use a shell glyph for zero.',
+    source: 'Stela 18 at Uaxactun (357 CE); Coe, Breaking the Maya Code (1992). The zero is attested earlier at Olmec-region sites (Stela C, Tres Zapotes, 32 BCE).',
+    choices: [
+      { id: 'astronomy', label: 'Show their astronomers the suns\' long cycles', hint: 'A deeper astronomy.', cost: 2,
+        text: 'Maya tables now predict eclipses for centuries ahead.', effects: { knowledge: 10, flags: ['astronomy', 'mathematics'] } },
+      H('Maya astronomers track Venus to within two hours over 481 years. Their mathematics is centuries ahead of Europe\'s.', { knowledge: 6, flags: ['astronomy'] }),
+    ] }),
+  E({ id: 'am-teotihuacan', date: 550, tags: ['collapse'],
+    title: 'Teotihuacan Burns',
+    text: 'The great city of Teotihuacan, home to perhaps 100,000 people, is in crisis. Its palaces along the Avenue of the Dead are set on fire.',
+    source: 'Manzanilla, Teotihuacan (various); Cowgill, Ancient Teotihuacan (2015). Whether outsiders or its own people burned it is debated.',
+    choices: [
+      H('The elite districts burn and the city slowly empties. Centuries later the Aztecs find its ruins and call it "the place where the gods were created".', { stability: -6, pop: -0.02 }),
+    ] }),
+  E({ id: 'am-maya-collapse', date: 850, tags: ['climate', 'collapse'], weightBy: { heat: 3 },
+    title: 'The Classic Maya Collapse',
+    text: 'In the southern lowlands, kings are still building temples and fighting wars. But a series of droughts has begun, and the forests are cleared.',
+    source: 'Hodell et al., Nature 1995 and Science 2001 (lake cores); Kennett et al., Science 2012 (Yok Balum speleothem); Webster, The Fall of the Ancient Maya (2002).',
+    choices: [
+      { id: 'reservoirs', label: 'Turn the kings from war to reservoirs and terraces', hint: 'The cities survive.', cost: 3,
+        text: 'Reservoirs and terraced fields carry the cities through the droughts. Tikal and Calakmul endure.', effects: { food: 10, ecology: 6, flags: ['irrigation'] } },
+      H('Within a century, cities such as Tikal and Copán are abandoned and the long count dates stop. The Maya survive in the north, at Chichén Itzá and later Mayapán.', { pop: -0.1, stability: -10, knowledge: -4 }),
+    ] }),
+  E({ id: 'am-cahokia', date: 1050, tags: ['building'],
+    title: 'Cahokia',
+    text: 'By the Mississippi, a city is rising around an earthen mound bigger at its base than the Great Pyramid. Tens of thousands may live here.',
+    source: 'Pauketat, Cahokia: Ancient America\'s Great City on the Mississippi (2009).',
+    choices: [
+      H('Cahokia flourishes for two centuries, then empties after floods and drought. By the time Europeans arrive, only the mounds remain.', { stability: 4 }),
+    ] }),
+  E({ id: 'am-tenochtitlan', date: 1325, tags: ['faith', 'building'],
+    title: 'The Eagle on the Cactus',
+    text: 'The Mexica, wanderers despised by their neighbours, see an eagle perched on a cactus on an island in Lake Texcoco, the sign their god promised.',
+    source: 'Codex Mendoza (c. 1541); Durán, History of the Indies of New Spain.',
+    choices: [
+      H('They build Tenochtitlan on the island, with causeways, canals and floating gardens. Within two centuries it has perhaps 200,000 people and rules an empire.', { food: 6, stability: 6, flags: ['aztec'] }),
+    ] }),
+  E({ id: 'am-pachacuti', date: 1438, figure: 'pachacuti', tags: ['war', 'politics'], big: true,
+    title: 'Pachacuti',
+    text: 'The Chanka are about to take Cusco. The old Inca ruler has fled. His son Cusi Yupanqui stays to defend the city.',
+    source: 'Betanzos, Suma y Narración de los Incas (1551); D\'Altroy, The Incas (2002).',
+    choices: [
+      H('He wins, takes the name Pachacuti ("he who remakes the world") and turns a small kingdom into Tawantinsuyu: roads, storehouses, quipu accounts and Machu Picchu.', { stability: 12, food: 6, flags: ['inca', 'granaries', 'roads'] }),
+    ] }),
+  E({ id: 'am-cortes', date: 1519, figure: 'cortes', tags: ['war', 'exploration'], big: true, req: { flags: ['new-world'] },
+    title: 'Cortés Lands at Veracruz',
+    text: 'Hernán Cortés has disobeyed his governor and sailed with 500 men. He burns, or scuttles, his ships so they cannot turn back. Envoys of Moctezuma II arrive with gold.',
+    source: 'Cortés, Letters from Mexico; Bernal Díaz, The True History of the Conquest of New Spain; Florentine Codex, Book 12 (the Nahua account).',
+    choices: [
+      { id: 'resist', label: 'Make Moctezuma strike before the Tlaxcalans join Cortés', hint: 'The Aztecs survive the first contact.', cost: 3,
+        text: 'The Spanish are driven back to the coast. Disease still comes, but Tenochtitlan stands.', effects: { stability: -4, cohesion: 4, flags: ['aztec-survives'] } },
+      H('With tens of thousands of Tlaxcalan allies and an epidemic of smallpox that kills a third of the city, Cortés takes Tenochtitlan in 1521 after a brutal siege.', { pop: -0.03, cohesion: -8, flags: ['colonies'] }),
+    ] }),
+  E({ id: 'am-cajamarca', date: 1532, figure: 'atahualpa', tags: ['war'], big: true, req: { flags: ['inca'] },
+    title: 'Cajamarca',
+    text: 'Atahualpa has just won a civil war against his brother. Smallpox has already killed the previous emperor. Francisco Pizarro, with 168 men, invites him to meet in the plaza of Cajamarca.',
+    source: 'Accounts of Francisco de Xerez and Pedro Pizarro; Hemming, The Conquest of the Incas (1970).',
+    choices: [
+      { id: 'wary', label: 'Make Atahualpa come with his army armed', hint: 'No ambush.', cost: 3,
+        text: 'Pizarro\'s ambush fails. The Spanish retreat to the coast, and the Inca bargain from strength.', effects: { stability: 4, flags: ['inca-survives'] } },
+      H('Atahualpa arrives with unarmed attendants. The Spanish open fire and take him prisoner. He fills a room with gold for his ransom, and they execute him anyway.', { stability: -12, pop: -0.02 }),
+    ] }),
+  E({ id: 'am-potosi', date: 1545, tags: ['trade', 'politics'], req: { flags: ['colonies'] },
+    title: 'The Silver Mountain',
+    text: 'A herder named Diego Huallpa finds silver on Cerro Rico at Potosí. The Spanish revive the Inca labour draft, the mita, to work the mines.',
+    source: 'Bakewell, Miners of the Red Mountain (1984); Flynn & Giráldez, "Born with a Silver Spoon" (1995).',
+    choices: [
+      { id: 'wages', label: 'Push the viceroy to pay free wages instead of the mita', hint: 'Fewer deaths.', cost: 3,
+        text: 'Wage labour is slower and dearer, and far fewer die in the shafts.', effects: { cohesion: 6, food: -2 } },
+      H('Potosí becomes one of the largest cities in the world. Its silver flows to Spain and on to China, and countless miners die of mercury poisoning and collapse.', { food: 6, cohesion: -8, flags: ['silver'] }),
+    ] }),
+  E({ id: 'am-iroquois', date: 1450, tags: ['politics'],
+    title: 'The Great Law of Peace',
+    text: 'The Mohawk, Oneida, Onondaga, Cayuga and Seneca have fought each other for generations. A prophet called the Peacemaker and his spokesman Hiawatha propose a league.',
+    source: 'Oral tradition of the Haudenosaunee; Parker, The Constitution of the Five Nations (1916). The founding date is debated (c. 1142–1450).',
+    choices: [
+      H('The five nations bury their weapons under a white pine. Their confederacy, with clan mothers who choose the chiefs, lasts for centuries.', { cohesion: 10, flags: ['confederacy'] }),
+    ] }),
+  E({ id: 'am-haiti', date: 1791, figure: 'louverture', tags: ['war', 'politics'], big: true,
+    title: 'Bois Caïman',
+    text: 'Saint-Domingue produces most of the world\'s sugar and coffee, worked by half a million enslaved people. In August 1791, after a ceremony at Bois Caïman, they rise.',
+    source: 'James, The Black Jacobins (1938); Dubois, Avengers of the New World (2004).',
+    choices: [
+      { id: 'keep', label: 'Keep Toussaint Louverture from being lured to France', hint: 'A free Haiti, sooner.', cost: 3,
+        text: 'Louverture refuses the parley. Napoleon\'s army fails anyway, and he governs the free nation himself.', effects: { cohesion: 8, flags: ['abolition'] } },
+      H('After thirteen years of war, Toussaint Louverture is betrayed and dies in a French prison, but his lieutenant Dessalines defeats Napoleon\'s army. Haiti becomes the first nation founded by people who freed themselves from slavery.', { cohesion: 4, flags: ['abolition'] }),
+    ] }),
+  E({ id: 'am-bolivar', date: 1819, figure: 'bolivar', tags: ['war', 'politics'], big: true,
+    title: 'Across the Andes',
+    text: 'Simón Bolívar has been beaten and exiled twice. Now he leads a ragged army over the frozen páramo of Pisba to surprise the Spanish in New Granada.',
+    source: 'Lynch, Simón Bolívar: A Life (2006); Bolívar, Letter from Jamaica (1815).',
+    choices: [
+      { id: 'union', label: 'Help him hold Gran Colombia together', hint: 'A united South America.', cost: 3,
+        text: 'Gran Colombia survives Bolívar. A large, stable republic anchors the continent.', effects: { cohesion: 10, stability: 6 } },
+      H('He wins at Boyacá and liberates five nations. His dream of a united Gran Colombia breaks apart before he dies. "I have ploughed the sea," he writes.', { stability: 4, cohesion: -4, flags: ['rights'] }),
+    ] }),
+  E({ id: 'am-trail-tears', date: 1838, tags: ['politics'],
+    title: 'The Trail of Tears',
+    text: 'The Supreme Court has ruled for the Cherokee Nation in Worcester v. Georgia. Andrew Jackson\'s government enforces removal anyway.',
+    source: 'Worcester v. Georgia (1832); Perdue & Green, The Cherokee Nation and the Trail of Tears (2007).',
+    choices: [
+      { id: 'enforce', label: 'Make the ruling stand', hint: 'The Cherokee keep their land.', cost: 3,
+        text: 'Federal marshals enforce the court\'s decision. The Cherokee Nation remains in Georgia.', effects: { cohesion: 8, flags: ['rule-of-law'] } },
+      H('Some 16,000 Cherokee are marched west at gunpoint. About 4,000 die on the way.', { cohesion: -8, pop: -0.0003 }),
+    ] }),
+  E({ id: 'am-mexico-war', date: 1846, tags: ['war'],
+    title: 'The Mexican–American War',
+    text: 'The United States has annexed Texas. Troops move into land claimed by both countries along the Rio Grande, and shots are fired.',
+    source: 'Treaty of Guadalupe Hidalgo (1848); Greenberg, A Wicked War (2012).',
+    choices: [
+      H('The US takes half of Mexico\'s territory, including California, weeks before gold is found there. The dispute over slavery in the new lands leads toward civil war.', { stability: -4, flags: ['manifest-destiny'] }),
+    ] }),
+  E({ id: 'am-lincoln-emancipation', date: 1863, figure: 'lincoln', tags: ['politics'], big: true,
+    title: 'Emancipation',
+    text: 'Eleven slave states have seceded and the Civil War is in its third year. After the bloody draw at Antietam, Lincoln has an emancipation proclamation on his desk.',
+    source: 'Emancipation Proclamation (1 January 1863); McPherson, Battle Cry of Freedom (1988).',
+    choices: [
+      H('Lincoln signs it. Freedom becomes a war aim, and 180,000 Black soldiers join the Union army. The Thirteenth Amendment follows in 1865.', { cohesion: 6, flags: ['abolition'] }),
+    ] }),
+  E({ id: 'am-mexican-revolution', date: 1910, tags: ['war', 'politics'], big: true,
+    title: 'The Mexican Revolution',
+    text: 'Porfirio Díaz has ruled Mexico for thirty-four years. Railways and foreign capital have made a few very rich. Francisco Madero calls for revolt after a rigged election; in the south, Emiliano Zapata demands "land and liberty".',
+    source: 'Plan de San Luis Potosí (1910); Plan de Ayala (1911); Knight, The Mexican Revolution (1986).',
+    choices: [
+      { id: 'madero', label: 'Keep Madero alive in 1913', hint: 'A shorter revolution.', cost: 3,
+        text: 'Madero survives Huerta\'s coup. Land reform comes sooner and the fighting ends earlier.', effects: { pop: -0.002, stability: 4, flags: ['land-reform'] } },
+      H('Ten years of war kill perhaps a million people. The 1917 constitution promises land reform, labour rights and secular schools.', { pop: -0.005, stability: -8, flags: ['land-reform'] }),
+    ] }),
+  E({ id: 'am-panama', date: 1914, tags: ['building', 'health'],
+    title: 'The Panama Canal',
+    text: 'The French tried and failed: over 20,000 workers died, mostly of yellow fever and malaria. Now the Americans try, with a doctor, William Gorgas, in charge of the mosquitoes.',
+    source: 'McCullough, The Path Between the Seas (1977); Gorgas, Sanitation in Panama (1915).',
+    choices: [
+      H('Gorgas drains swamps and screens windows, and yellow fever disappears from the Canal Zone. The canal opens on 15 August 1914, as Europe goes to war.', { health: 6, food: 4, flags: ['germ-theory'] }),
+    ] }),
+];
+
+return { earthAmericas };
+})();
+
+/* ---- events/earth-mideast-africa.js ---- */
+const { earthMideastAfrica } = (() => {
+// Real-history track: Egypt, the Near East, Persia, the Mediterranean, the Islamic world and Africa, to 1919.
+const E = earthEvent; const H = asItHappened;
+
+const earthMideastAfrica = [
+  E({ id: 'me-narmer', date: -3100, tags: ['politics', 'war'],
+    title: 'The Two Lands Become One',
+    text: 'A king of Upper Egypt named Narmer brings the Nile delta under his rule. On a slate palette he is shown wearing both the white crown and the red.',
+    source: 'Narmer Palette (Egyptian Museum, Cairo, JE 32169); Wilkinson, Early Dynastic Egypt (1999).',
+    choices: [
+      H('Upper and Lower Egypt are united. Pharaohs will rule the Nile for three thousand years.', { stability: 10, cohesion: 6, flags: ['kingship', 'egypt'] }),
+    ] }),
+  E({ id: 'me-great-pyramid', date: -2560, figure: 'khufu', tags: ['building', 'faith'],
+    title: 'The Great Pyramid',
+    text: 'Pharaoh Khufu orders a tomb larger than any before it: 2.3 million blocks of stone, aligned to the cardinal points to within a fraction of a degree.',
+    source: 'Diary of Merer (Wadi al-Jarf papyri, c. 2560 BCE); Lehner & Hawass, Giza and the Pyramids (2017).',
+    choices: [
+      { id: 'granaries', label: 'Turn some of the labour to granaries and canals', hint: 'Food over glory.', cost: 2,
+        text: 'A smaller pyramid rises, and the storehouses of Egypt fill.', effects: { food: 10, faith: -2, flags: ['granaries'] } },
+      H('Paid crews of farmers, fed on bread and beer, build it in about twenty years. For nearly four thousand years it is the tallest structure on Earth.', { faith: 8, knowledge: 4, food: -4 }),
+    ] }),
+  E({ id: 'me-akhenaten', date: -1346, figure: 'akhenaten', tags: ['faith', 'politics'], big: true,
+    title: 'The Disk of the Sun',
+    text: 'Pharaoh Amenhotep IV renames himself Akhenaten, closes the temples of Amun and builds a new capital in the desert to worship one god: the Aten, the disk of the sun.',
+    source: 'Amarna letters and boundary stelae; Kemp, The City of Akhenaten and Nefertiti (2012).',
+    choices: [
+      { id: 'tolerate', label: 'Let him honour the Aten without closing the old temples', hint: 'No backlash.', cost: 2,
+        text: 'The Aten is raised up, but the old gods are left in peace. Egypt avoids the backlash.', effects: { faith: 6, stability: 4 } },
+      H('For seventeen years Egypt worships only the sun disk. After his death the old priests return, his city is abandoned and his name is chiselled off the monuments. His son Tutankhamun restores Amun.', { faith: -4, stability: -8 }),
+    ] }),
+  E({ id: 'me-kadesh', date: -1259, figure: 'ramesses', tags: ['war', 'politics'],
+    title: 'The First Peace Treaty',
+    text: 'Sixteen years after the indecisive battle of Kadesh, which both sides claimed as a victory, Ramesses II and the Hittite king Hattusili III are both tired of war.',
+    source: 'Egyptian–Hittite peace treaty (Karnak and Hattusa versions; a copy hangs at the UN); Bryce, The Kingdom of the Hittites (2005).',
+    choices: [
+      H('They sign a treaty of peace, mutual defence and extradition, in Egyptian and Akkadian. It is the oldest surviving peace treaty, and it holds.', { cohesion: 10, stability: 4, flags: ['diplomacy'] }),
+    ] }),
+  E({ id: 'me-cyrus', date: -539, figure: 'cyrus', tags: ['politics', 'faith'], big: true,
+    title: 'Cyrus Enters Babylon',
+    text: 'Cyrus of Persia takes Babylon almost without a fight. Exiled peoples, among them the Judeans, wait to see what the new king will do.',
+    source: 'Cyrus Cylinder (British Museum); Ezra 1:1–4; Herodotus I.188–191; Kuhrt, The Persian Empire (2007).',
+    choices: [
+      { id: 'harsh', label: 'Let him rule by fear like the Assyrians', hint: 'A brittle empire.', cost: 2,
+        text: 'Cyrus deports and punishes. The empire grows, and so does the hatred of it.', effects: { stability: 4, cohesion: -10 } },
+      H('Cyrus honours Babylon\'s gods, lets deported peoples return home and rebuild their temples, and rules through local customs. The Persian Empire becomes the largest the world has seen.', { cohesion: 10, stability: 8, flags: ['empire', 'tolerance', 'roads'] }),
+    ] }),
+  E({ id: 'me-marathon', date: -490, tags: ['war'],
+    title: 'Marathon',
+    text: 'King Darius has sent an army to punish Athens for supporting a revolt. Ten thousand Athenian hoplites face the Persians on the plain of Marathon.',
+    source: 'Herodotus VI.102–117.',
+    choices: [
+      { id: 'persia', label: 'Let the Persian cavalry return in time', hint: 'Athens falls.', cost: 3,
+        text: 'Athens becomes a Persian satrapy. Its democracy ends after twenty years.', effects: { stability: 4, flags: ['empire'] } },
+      H('The Athenians charge at a run and win. Ten years later, at Salamis, Themistocles\' fleet destroys Xerxes\'s navy. Greek city-states keep their independence, and Athens its democracy.', { cohesion: 6, flags: ['democracy'] }),
+    ] }),
+  E({ id: 'me-pericles', date: -431, figure: 'pericles', tags: ['war', 'politics'], big: true,
+    title: 'The Peloponnesian War',
+    text: 'Athens, rich from its maritime empire, has built the Parthenon. Sparta fears its growing power. Pericles advises Athens to stay behind its long walls and let its navy fight.',
+    source: 'Thucydides, History of the Peloponnesian War, I.23 and II.34–65.',
+    choices: [
+      { id: 'peace', label: 'Make Athens give up the Megarian decree and keep the peace', hint: 'Avoid the war.', cost: 3,
+        text: 'The war is averted. Athens\'s golden age lasts another generation.', effects: { knowledge: 6, cohesion: 6 } },
+      H('Plague breaks out in the crowded city and kills Pericles. After twenty-seven years Athens surrenders. "The strong do what they can, and the weak suffer what they must."', { pop: -0.02, stability: -8, knowledge: 4, flags: ['historiography'] }),
+    ] }),
+  E({ id: 'me-cannae', date: -216, figure: 'hannibal', tags: ['war'], big: true,
+    title: 'Cannae',
+    text: 'Hannibal has crossed the Alps with elephants. At Cannae, 86,000 Romans advance against his thinner army. His centre is meant to give way.',
+    source: 'Polybius III.107–118; Livy XXII.44–52; Goldsworthy, Cannae (2001).',
+    choices: [
+      { id: 'march', label: 'Make Hannibal march on Rome', hint: 'Carthage may win.', cost: 3,
+        outcomes: [
+          { w: 1, trait: { caution: -1.5 }, text: 'Hannibal marches on Rome. The city, stripped of men, makes peace on Carthage\'s terms.', effects: { stability: -6, flags: ['carthage-wins'] } },
+          { w: 1, text: 'Rome\'s walls hold. Hannibal is stuck in Italy for fifteen years, as before.', effects: { pop: -0.01 } },
+        ] },
+      H('The Roman army is surrounded and destroyed, perhaps 50,000 in an afternoon. Hannibal does not march on Rome. Rome refuses to surrender, and wins the war fourteen years later.', { pop: -0.01, stability: -4 }),
+    ] }),
+  E({ id: 'me-hijra', date: 622, tags: ['faith'],
+    title: 'The Hijra',
+    text: 'In Mecca, the small community of the new faith of Islam is persecuted. They migrate north to the oasis of Yathrib, later called Medina.',
+    source: 'Ibn Ishaq, Sirat Rasul Allah (as edited by Ibn Hisham); Donner, Muhammad and the Believers (2010).',
+    choices: [
+      H('The migration marks year one of the Islamic calendar. Within a century, Islam reaches from Spain to the Indus.', { faith: 10, cohesion: 6, flags: ['islam', 'great-faith'] }),
+    ] }),
+  E({ id: 'me-talas', date: 751, tags: ['war', 'discovery'],
+    title: 'The Battle of Talas',
+    text: 'Abbasid and Tang armies meet on the Talas river in Central Asia, at the edge of both empires.',
+    source: 'Du Huan, Jingxingji (via Tongdian ch. 193); al-Tha\'alibi. That captured papermakers carried the craft to Samarkand is traditional; paper may have arrived earlier by trade.',
+    choices: [
+      H('The Tang are defeated. By tradition, Chinese prisoners teach papermaking in Samarkand; within decades Baghdad has paper mills.', { knowledge: 6, flags: ['paper'] }),
+    ] }),
+  E({ id: 'me-house-of-wisdom', date: 830, figure: 'almamun', tags: ['science', 'culture'], big: true,
+    title: 'The House of Wisdom',
+    text: 'In Baghdad, the caliph al-Ma\'mun pays translators to render Greek, Persian and Indian works into Arabic. A young mathematician, al-Khwarizmi, is writing about solving equations.',
+    source: 'Ibn al-Nadim, al-Fihrist (987); al-Khwarizmi, al-Kitab al-Mukhtasar fi Hisab al-Jabr wal-Muqabala; Gutas, Greek Thought, Arabic Culture (1998).',
+    choices: [
+      { id: 'observatory', label: 'Inspire them to build observatories in every city', hint: 'Science spreads.', cost: 2,
+        text: 'Observatories rise from Cordoba to Samarkand. The two suns are measured as never before.', effects: { knowledge: 12, progress: 0.06, flags: ['astronomy', 'scientific-method'] } },
+      H('Algebra, Indian numerals, Ptolemy and Aristotle flow through Baghdad. Centuries later, Europe learns them back from Arabic.', { knowledge: 10, flags: ['mathematics', 'place-value'] }),
+    ] }),
+  E({ id: 'me-saladin', date: 1187, figure: 'saladin', tags: ['war', 'faith'], big: true,
+    title: 'The Fall of Jerusalem',
+    text: 'Saladin has destroyed the Crusader army at Hattin. Now he besieges Jerusalem, where in 1099 the Crusaders massacred the city\'s Muslims and Jews.',
+    source: 'Imad ad-Din al-Isfahani; Ibn al-Athir; Old French Continuation of William of Tyre; Phillips, The Life and Legend of the Sultan Saladin (2019).',
+    choices: [
+      { id: 'revenge', label: 'Let vengeance win', hint: 'A massacre for a massacre.', cost: 1,
+        text: 'The city is sacked in revenge. The hatred between the faiths deepens for centuries.', effects: { cohesion: -12 } },
+      H('Saladin accepts surrender and lets most inhabitants ransom themselves, freeing many who cannot pay. Even his enemies remember his mercy.', { cohesion: 6, stability: 4 }),
+    ] }),
+  E({ id: 'me-baghdad-1258', date: 1258, figure: 'hulagu', tags: ['war', 'collapse'], big: true,
+    title: 'The Sack of Baghdad',
+    text: 'Hulagu, grandson of Genghis Khan, demands Baghdad\'s surrender. The caliph al-Musta\'sim refuses and is sure the Muslim world will come to his aid.',
+    source: 'Rashid al-Din, Jami al-Tawarikh; Ibn Kathir; Nasir al-Din al-Tusi (an eyewitness in Hulagu\'s camp).',
+    choices: [
+      { id: 'surrender', label: 'Persuade the caliph to surrender', hint: 'The city is spared.', cost: 3,
+        text: 'Baghdad opens its gates. The House of Wisdom survives under Mongol rule.', effects: { stability: -6, knowledge: 2 } },
+      H('The city falls after twelve days. Its people are massacred and, by tradition, so many books are thrown into the Tigris that it runs black with ink. The Abbasid caliphate ends.', { pop: -0.03, knowledge: -10, stability: -10 }),
+    ] }),
+  E({ id: 'af-mansa-musa', date: 1324, figure: 'mansa-musa', tags: ['trade', 'faith'],
+    title: 'The Pilgrimage of Mansa Musa',
+    text: 'The king of Mali sets out for Mecca with a caravan of thousands and, by the chroniclers\' accounts, tons of gold.',
+    source: 'al-Umari, Masalik al-Absar; Ibn Khaldun; the Catalan Atlas (1375) shows him holding a gold nugget.',
+    choices: [
+      H('He gives away so much gold in Cairo that its value falls for years. He comes home with scholars and architects, and Timbuktu becomes a city of learning.', { knowledge: 6, faith: 4, flags: ['trade', 'timbuktu'] }),
+    ] }),
+  E({ id: 'af-great-zimbabwe', date: 1350, tags: ['building', 'trade'],
+    title: 'Great Zimbabwe',
+    text: 'On a granite hill in southern Africa, the Shona build great curved walls of dry-stacked stone. Gold and ivory go to the coast and come back as Chinese porcelain and Persian glass.',
+    source: 'Pikirayi, The Zimbabwe Culture (2001); Garlake, Great Zimbabwe (1973).',
+    choices: [
+      H('The city may hold 18,000 people at its height. By 1450 it is abandoned, probably for lack of firewood and pasture.', { stability: 4 }),
+    ] }),
+  E({ id: 'me-lepanto', date: 1571, tags: ['war'],
+    title: 'Lepanto',
+    text: 'Suleiman the Magnificent besieged Vienna in 1529. Now the Ottoman fleet has taken Cyprus, and a Holy League of Spain, Venice and the Papacy sails to meet it.',
+    source: 'Capponi, Victory of the West (2006); Ottoman naval records.',
+    choices: [
+      H('The galleys clash in the Gulf of Patras, the last great battle of oared ships. The League wins, but the Ottomans rebuild their fleet within a year. "You shaved our beard," says their vizier, "but it grows back."', { pop: -0.001 }),
+    ] }),
+  E({ id: 'af-kongo', date: 1526, figure: 'afonso', tags: ['politics', 'trade'], big: true, req: { flags: ['navigation'] },
+    title: 'The King of Kongo Writes to Lisbon',
+    text: 'Afonso I of Kongo, a Christian king who reads Portuguese, writes to King João III. Portuguese traders are kidnapping his subjects, even nobles, to sell as slaves.',
+    source: 'Letters of Afonso I (1526), in Brásio, Monumenta Missionaria Africana; Thornton, A History of West Central Africa to 1850 (2020).',
+    choices: [
+      { id: 'heeded', label: 'Make Lisbon heed the letter and ban the trade', hint: 'Slow the Atlantic slave trade.', cost: 4,
+        text: 'Portugal forbids slaving in Kongo. The trade shifts and slows; millions of lives are changed.', effects: { cohesion: 10, flags: ['abolition'] } },
+      H('The letter is ignored. Over the next three and a half centuries, about 12.5 million Africans are shipped across the Atlantic; nearly two million die on the way.', { cohesion: -12, pop: -0.01, flags: ['slavery'] }),
+    ] }),
+  E({ id: 'af-shaka', date: 1818, figure: 'shaka', tags: ['war', 'politics'],
+    title: 'Shaka',
+    text: 'Shaka, an illegitimate son of a minor chief, has reorganised the small Zulu clan into regiments with short stabbing spears and cow-hide shields.',
+    source: 'Accounts of Henry Fynn and Nathaniel Isaacs (unreliable); Wylie, Myth of Iron (2006); Hamilton, Terrific Majesty (1998).',
+    choices: [
+      H('The Zulu kingdom expands rapidly. The wars and migrations of the period, the Mfecane, reshape southern Africa.', { stability: 6, cohesion: -6 }),
+    ] }),
+  E({ id: 'me-suez', date: 1869, tags: ['building', 'trade'],
+    title: 'The Suez Canal',
+    text: 'After ten years of digging, much of it by forced Egyptian labour, Ferdinand de Lesseps\'s canal joins the Mediterranean to the Red Sea.',
+    source: 'Karabell, Parting the Desert (2003).',
+    choices: [
+      H('The voyage from London to Bombay shrinks by 7,000 km. Egypt\'s debts mount, and in 1882 Britain occupies it.', { food: 4, flags: ['trade'] }),
+    ] }),
+  E({ id: 'af-berlin', date: 1884, tags: ['politics'], big: true,
+    title: 'The Berlin Conference',
+    text: 'Fourteen powers meet in Bismarck\'s Berlin to set the rules for claiming Africa. No African is invited.',
+    source: 'General Act of the Berlin Conference (1885); Pakenham, The Scramble for Africa (1991).',
+    choices: [
+      { id: 'limit', label: 'Make the powers recognise African states', hint: 'A slower scramble.', cost: 4,
+        text: 'Existing African kingdoms are recognised as sovereign. Colonisation slows to coastal treaties.', effects: { cohesion: 8 } },
+      H('Lines are drawn across a continent most delegates have never seen. By 1914, only Ethiopia and Liberia remain independent.', { cohesion: -10, flags: ['colonies'] }),
+    ] }),
+  E({ id: 'af-adwa', date: 1896, figure: 'menelik', tags: ['war'], big: true,
+    title: 'Adwa',
+    text: 'Italy claims Ethiopia as a protectorate under a treaty whose Italian and Amharic texts say different things. Emperor Menelik II has been buying rifles and artillery.',
+    source: 'Jonas, The Battle of Adwa (2011); Treaty of Wuchale (1889).',
+    choices: [
+      H('Menelik\'s army of about 100,000 destroys an Italian force of 17,000. Ethiopia stays independent and becomes a symbol for Africans everywhere.', { cohesion: 8, stability: 6, flags: ['ethiopia-free'] }),
+    ] }),
+  E({ id: 'af-congo', date: 1904, figure: 'leopold', tags: ['politics'], big: true,
+    title: 'Red Rubber',
+    text: 'King Leopold II of Belgium owns the Congo Free State personally. His agents enforce rubber quotas by taking hostages and cutting off hands. Roger Casement has been sent to report.',
+    source: 'Casement Report (1904); Morel, Red Rubber (1906); Hochschild, King Leopold\'s Ghost (1998).',
+    choices: [
+      { id: 'expose', label: 'Bring the photographs to every newspaper at once', hint: 'End it years sooner.', cost: 3,
+        text: 'Public outrage forces Leopold out within months, and the quotas end.', effects: { cohesion: 6 } },
+      H('Casement\'s report and a press campaign force Belgium to take over the colony in 1908. Millions have died, though the exact toll is unknowable.', { cohesion: -4, pop: -0.002 }),
+    ] }),
+  E({ id: 'me-armenian-genocide', date: 1915, tags: ['war', 'politics'], big: true,
+    title: 'The Deportations of 1915',
+    text: 'The Ottoman Empire is at war. On 24 April 1915, Armenian intellectuals in Constantinople are arrested. Orders follow to deport the Armenian population to the Syrian desert.',
+    source: 'Morgenthau, Ambassador Morgenthau\'s Story (1918); Bryce & Toynbee, The Treatment of Armenians (1916); Suny, "They Can Live in the Desert but Nowhere Else" (2015).',
+    choices: [
+      { id: 'shelter', label: 'Help officials who refuse the orders and hide families', hint: 'Lives saved.', cost: 3,
+        text: 'More governors refuse, as some really did. Tens of thousands are hidden, and many more survive.', effects: { pop: -0.0005, cohesion: 2 } },
+      H('Death marches, massacres and starvation kill an estimated one million or more Armenians. The word "genocide" will later be coined with these events in mind.', { pop: -0.002, cohesion: -10 }),
+    ] }),
+  E({ id: 'me-arab-revolt', date: 1916, tags: ['war', 'politics'],
+    title: 'The Arab Revolt and a Secret Map',
+    text: 'Sharif Hussein of Mecca rises against the Ottomans, promised Arab independence by Britain. In secret, Britain and France have agreed how to divide the region between them.',
+    source: 'Hussein–McMahon correspondence (1915–16); Sykes–Picot Agreement (1916); Balfour Declaration (1917); Barr, A Line in the Sand (2011).',
+    choices: [
+      { id: 'honour', label: 'Make Britain keep its promise', hint: 'An independent Arab state.', cost: 4,
+        text: 'An Arab kingdom is recognised at the peace. The borders follow people, not deals.', effects: { cohesion: 8, stability: 4 } },
+      H('The Ottomans are driven out. After the war, the region is divided into British and French mandates, and the contradictory promises poison the century that follows.', { cohesion: -8, flags: ['mandates'] }),
+    ] }),
+];
+
+return { earthMideastAfrica };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
+
+
 
 
 
@@ -2242,7 +2956,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
@@ -2574,6 +3288,108 @@ const FIGURES = Object.fromEntries([
   f('wilson', 'Woodrow Wilson', 'President', 'United States', '1856–1924',
     { ambition: 0.7, ruthlessness: 0.3, piety: 0.8, caution: 0.4, curiosity: 0.6, pride: 0.9, charisma: 0.6 },
     ['Fourteen Points', 'Found the League of Nations', 'Fail to win his own Senate'], []),
+  // ---- South, East and Southeast Asia (overnight additions) ----
+  f('chandragupta', 'Chandragupta Maurya', 'Founder of the Maurya Empire', 'India', 'c. 350–295 BCE',
+    { ambition: 0.9, ruthlessness: 0.7, piety: 0.6, caution: 0.5, curiosity: 0.5, pride: 0.6, charisma: 0.8 },
+    ['Overthrow the Nanda dynasty with Chanakya', 'Take the Punjab from Alexander\'s successors', 'Abdicate and become a Jain ascetic'], ['Chanakya\'s counsel']),
+  f('babur', 'Babur', 'First Mughal Emperor', 'Central Asia / India', '1483–1530',
+    { ambition: 0.9, ruthlessness: 0.6, piety: 0.6, caution: 0.4, curiosity: 0.9, pride: 0.6, charisma: 0.8 },
+    ['Win back Samarkand, fail, and turn to India', 'Win at Panipat with guns', 'Write an honest memoir'], []),
+  f('akbar', 'Akbar', 'Mughal Emperor', 'India', '1542–1605',
+    { ambition: 0.85, ruthlessness: 0.5, piety: 0.7, caution: 0.6, curiosity: 0.95, pride: 0.6, charisma: 0.9 },
+    ['Win the Rajputs by marriage and office', 'Abolish the jizya', 'Debate all faiths at the House of Worship'], []),
+  f('aurangzeb', 'Aurangzeb', 'Mughal Emperor', 'India', '1618–1707',
+    { ambition: 0.95, ruthlessness: 0.85, piety: 0.95, caution: 0.6, curiosity: 0.3, pride: 0.7, charisma: 0.4 },
+    ['Kill his brothers for the throne', 'Reimpose the jizya', 'Spend 25 years fighting in the Deccan'], ['Dara Shikoh winning the succession']),
+  f('clive', 'Robert Clive', 'East India Company commander', 'Britain / India', '1725–1774',
+    { ambition: 0.95, ruthlessness: 0.8, piety: 0.2, caution: 0.3, curiosity: 0.3, pride: 0.8, charisma: 0.6 },
+    ['Bribe Mir Jafar and win at Plassey', 'Take the revenue of Bengal'], ['Mir Jafar keeping faith']),
+  f('gandhi', 'Mohandas Gandhi', 'Leader of Indian independence', 'India', '1869–1948',
+    { ambition: 0.6, ruthlessness: 0.05, piety: 0.95, caution: 0.5, curiosity: 0.7, pride: 0.4, charisma: 0.95 },
+    ['Resist by nonviolence', 'Live as the poorest live', 'Fast to stop violence'], []),
+  f('yi-seonggye', 'Yi Seong-gye (King Taejo)', 'Founder of Joseon', 'Korea', '1335–1408',
+    { ambition: 0.85, ruthlessness: 0.6, piety: 0.6, caution: 0.7, curiosity: 0.4, pride: 0.6, charisma: 0.8 },
+    ['Turn back at Wihwa Island', 'Found Joseon on Neo-Confucian lines'], []),
+  f('sejong', 'Sejong the Great', 'King of Joseon', 'Korea', '1397–1450',
+    { ambition: 0.6, ruthlessness: 0.2, piety: 0.7, caution: 0.6, curiosity: 1.0, pride: 0.3, charisma: 0.7 },
+    ['Create Hangul', 'Fund rain gauges, water clocks and astronomy'], []),
+  f('yi-sunsin', 'Yi Sun-sin', 'Admiral of Joseon', 'Korea', '1545–1598',
+    { ambition: 0.4, ruthlessness: 0.5, piety: 0.7, caution: 0.7, curiosity: 0.6, pride: 0.3, charisma: 0.8 },
+    ['Fight only when he can win', 'Hold the sea lanes', 'Die in the last battle'], ['Court intrigue that has him demoted']),
+  f('himiko', 'Himiko', 'Queen of Wa', 'Japan', 'c. 170–248',
+    { ambition: 0.6, ruthlessness: 0.4, piety: 1.0, caution: 0.8, curiosity: 0.4, pride: 0.5, charisma: 0.9 },
+    ['Rule through ritual and seclusion', 'Seek recognition from Wei'], []),
+  f('nobunaga', 'Oda Nobunaga', 'Warlord', 'Japan', '1534–1582',
+    { ambition: 1.0, ruthlessness: 0.95, piety: 0.1, caution: 0.3, curiosity: 0.8, pride: 0.9, charisma: 0.8 },
+    ['Unify Japan by musket and terror', 'Burn the warrior monks of Mount Hiei', 'Welcome Portuguese traders'], ['A warning before Honnō-ji']),
+  f('ieyasu', 'Tokugawa Ieyasu', 'Shogun', 'Japan', '1543–1616',
+    { ambition: 0.85, ruthlessness: 0.6, piety: 0.5, caution: 0.95, curiosity: 0.5, pride: 0.5, charisma: 0.6 },
+    ['Wait for his moment', 'Win at Sekigahara', 'Build a system made for stability'], []),
+  f('suryavarman', 'Suryavarman II', 'Khmer King', 'Cambodia', 'reigned 1113–c. 1150',
+    { ambition: 0.85, ruthlessness: 0.6, piety: 0.9, caution: 0.4, curiosity: 0.5, pride: 0.9, charisma: 0.6 },
+    ['Build Angkor Wat to Vishnu', 'Wage war on Champa and Dai Viet'], []),
+  f('rizal', 'José Rizal', 'Writer and reformer', 'Philippines', '1861–1896',
+    { ambition: 0.5, ruthlessness: 0.05, piety: 0.5, caution: 0.6, curiosity: 0.95, pride: 0.4, charisma: 0.7 },
+    ['Expose colonial abuses in novels', 'Seek reform, not revolution'], []),
+  // ---- The Americas ----
+  f('pachacuti', 'Pachacuti', 'Sapa Inca', 'Peru', 'c. 1418–1471',
+    { ambition: 0.95, ruthlessness: 0.7, piety: 0.8, caution: 0.5, curiosity: 0.6, pride: 0.8, charisma: 0.9 },
+    ['Defend Cusco when his father flees', 'Remake the kingdom as an empire of roads and storehouses'], []),
+  f('cortes', 'Hernán Cortés', 'Conquistador', 'Spain / Mexico', '1485–1547',
+    { ambition: 1.0, ruthlessness: 0.85, piety: 0.6, caution: 0.3, curiosity: 0.5, pride: 0.9, charisma: 0.85 },
+    ['Defy his governor', 'Ally with the Tlaxcalans', 'Take Tenochtitlan'], ['Moctezuma striking first']),
+  f('atahualpa', 'Atahualpa', 'Sapa Inca', 'Peru', 'c. 1502–1533',
+    { ambition: 0.9, ruthlessness: 0.7, piety: 0.7, caution: 0.3, curiosity: 0.6, pride: 0.9, charisma: 0.7 },
+    ['Win the civil war against Huascar', 'Meet the strangers without his army'], ['Suspicion of Pizarro']),
+  f('louverture', 'Toussaint Louverture', 'Leader of the Haitian Revolution', 'Haiti', '1743–1803',
+    { ambition: 0.8, ruthlessness: 0.5, piety: 0.7, caution: 0.7, curiosity: 0.8, pride: 0.6, charisma: 0.9 },
+    ['Turn rebels into an army', 'Govern Saint-Domingue', 'Trust a French parley'], []),
+  f('bolivar', 'Simón Bolívar', 'The Liberator', 'Venezuela', '1783–1830',
+    { ambition: 0.95, ruthlessness: 0.6, piety: 0.3, caution: 0.3, curiosity: 0.7, pride: 0.85, charisma: 0.95 },
+    ['Liberate the Spanish colonies', 'Unite them as Gran Colombia'], []),
+  // ---- Egypt, Near East, Mediterranean, Islamic world, Africa ----
+  f('khufu', 'Khufu', 'Pharaoh', 'Egypt', 'reigned c. 2589–2566 BCE',
+    { ambition: 0.9, ruthlessness: 0.6, piety: 0.9, caution: 0.5, curiosity: 0.4, pride: 0.95, charisma: 0.5 },
+    ['Build the Great Pyramid'], []),
+  f('akhenaten', 'Akhenaten', 'Pharaoh', 'Egypt', 'reigned c. 1353–1336 BCE',
+    { ambition: 0.7, ruthlessness: 0.5, piety: 1.0, caution: 0.2, curiosity: 0.7, pride: 0.8, charisma: 0.5 },
+    ['Worship the Aten alone', 'Close the temples of Amun', 'Build Akhetaten'], []),
+  f('ramesses', 'Ramesses II', 'Pharaoh', 'Egypt', 'c. 1303–1213 BCE',
+    { ambition: 0.9, ruthlessness: 0.6, piety: 0.8, caution: 0.5, curiosity: 0.4, pride: 1.0, charisma: 0.8 },
+    ['Claim victory at Kadesh', 'Make peace with the Hittites', 'Build monuments to himself everywhere'], []),
+  f('cyrus', 'Cyrus the Great', 'King of Persia', 'Persia', 'c. 600–530 BCE',
+    { ambition: 0.95, ruthlessness: 0.4, piety: 0.6, caution: 0.6, curiosity: 0.6, pride: 0.6, charisma: 0.95 },
+    ['Conquer Media, Lydia and Babylon', 'Rule through local customs and let exiles go home'], []),
+  f('pericles', 'Pericles', 'Statesman of Athens', 'Greece', 'c. 495–429 BCE',
+    { ambition: 0.8, ruthlessness: 0.4, piety: 0.4, caution: 0.7, curiosity: 0.8, pride: 0.7, charisma: 0.95 },
+    ['Build the Parthenon with the league\'s treasury', 'Fight Sparta from behind the long walls'], []),
+  f('hannibal', 'Hannibal Barca', 'General of Carthage', 'Carthage', '247–183 BCE',
+    { ambition: 0.9, ruthlessness: 0.6, piety: 0.6, caution: 0.6, curiosity: 0.7, pride: 0.7, charisma: 0.9 },
+    ['Cross the Alps', 'Destroy Roman armies in the field', 'Not march on Rome'], []),
+  f('almamun', 'al-Ma\'mun', 'Abbasid Caliph', 'Baghdad', '786–833',
+    { ambition: 0.7, ruthlessness: 0.6, piety: 0.7, caution: 0.5, curiosity: 1.0, pride: 0.6, charisma: 0.6 },
+    ['Fund translations of Greek science', 'Measure the Earth', 'Impose the Mutazilite creed by inquisition'], []),
+  f('saladin', 'Saladin', 'Sultan of Egypt and Syria', 'Egypt / Syria', '1137–1193',
+    { ambition: 0.8, ruthlessness: 0.4, piety: 0.9, caution: 0.6, curiosity: 0.5, pride: 0.4, charisma: 0.9 },
+    ['Unite Egypt and Syria', 'Retake Jerusalem with mercy', 'Make a truce with Richard'], []),
+  f('hulagu', 'Hulagu Khan', 'Ilkhan', 'Mongol Empire', 'c. 1217–1265',
+    { ambition: 0.9, ruthlessness: 0.95, piety: 0.4, caution: 0.4, curiosity: 0.6, pride: 0.8, charisma: 0.6 },
+    ['Destroy the Assassins', 'Sack Baghdad'], []),
+  f('mansa-musa', 'Mansa Musa', 'King of Mali', 'Mali', 'c. 1280–1337',
+    { ambition: 0.6, ruthlessness: 0.3, piety: 0.95, caution: 0.5, curiosity: 0.7, pride: 0.6, charisma: 0.8 },
+    ['Make the pilgrimage to Mecca', 'Build mosques and schools in Timbuktu'], []),
+  f('afonso', 'Afonso I of Kongo', 'Manikongo', 'Kongo', 'c. 1456–1542',
+    { ambition: 0.6, ruthlessness: 0.4, piety: 0.95, caution: 0.6, curiosity: 0.8, pride: 0.5, charisma: 0.6 },
+    ['Make Kongo a Christian kingdom', 'Protest the slave trade to Portugal'], []),
+  f('shaka', 'Shaka kaSenzangakhona', 'King of the Zulu', 'Southern Africa', 'c. 1787–1828',
+    { ambition: 0.95, ruthlessness: 0.9, piety: 0.4, caution: 0.3, curiosity: 0.5, pride: 0.9, charisma: 0.85 },
+    ['Reform the army', 'Build the Zulu kingdom'], []),
+  f('menelik', 'Menelik II', 'Emperor of Ethiopia', 'Ethiopia', '1844–1913',
+    { ambition: 0.8, ruthlessness: 0.5, piety: 0.8, caution: 0.7, curiosity: 0.8, pride: 0.6, charisma: 0.8 },
+    ['Modernise and arm Ethiopia', 'Defeat Italy at Adwa'], []),
+  f('leopold', 'Leopold II', 'King of the Belgians', 'Belgium / Congo', '1835–1909',
+    { ambition: 0.9, ruthlessness: 0.95, piety: 0.3, caution: 0.5, curiosity: 0.3, pride: 0.8, charisma: 0.5 },
+    ['Own a colony as private property', 'Squeeze it for rubber'], ['Public outrage']),
 ].map((x) => [x.id, x]));
 
 return { FIGURES };
@@ -2691,10 +3507,17 @@ const { createHistory, relicsFor } = (() => {
 
 
 
+  
+
+ 
+
+  
+
+ 
 
 
 
-
+ 
 
 const MAX_PENDING = 4;
 const MAX_INFLUENCE = 10;
@@ -2797,7 +3620,7 @@ function wrap(state, rng, opts) {
     if (!fx) return;
     for (const k of STAT_KEYS) if (fx[k]) addStat(k, fx[k]);
     if (fx.pop) state.population = Math.max(0, state.population * (1 + fx.pop));
-    if (fx.progress) state.progress = Math.max(0, state.progress + fx.progress);
+    if (fx.progress) { state.progress = Math.max(0, state.progress + fx.progress); clampToHistory(); }
     if (fx.influence) state.influence = clamp(state.influence + fx.influence, 0, MAX_INFLUENCE);
     for (const f of fx.flags || []) if (!has(f)) state.flags[f] = state.year;
     for (const f of fx.unflag || []) delete state.flags[f];
@@ -2825,7 +3648,8 @@ function wrap(state, rng, opts) {
     if (def.track && !forced) return false; // track events fire only through the chronology cursor
     if (def.notTrack && def.notTrack.includes(state.track)) return false;
     const [lo, hi] = def.era || [0, ERAS.length - 1];
-    if (state.eraIndex < lo || state.eraIndex > (hi ?? lo)) return false;
+    // Real-history events are timed by the chronology cursor, so their era range is not checked.
+    if (!def.track && (state.eraIndex < lo || state.eraIndex > (hi ?? lo))) return false;
     if (def.chained && !forced) return false;
     const last = state.fired[def.id];
     if (last !== undefined) {
@@ -2884,7 +3708,7 @@ function wrap(state, rng, opts) {
       tags: def.tags || [],
       era: era().id,
       year: state.year,
-      deadline: state.year + (def.window ?? era().window),
+      deadline: state.year + (def.window ?? (def.track ? era().window / 4 : era().window)),
       source,
       vars: v,
       relic: extra.relic,
@@ -3021,6 +3845,14 @@ function wrap(state, rng, opts) {
       if (gap > 0) bonus += Math.min(0.6, 0.12 * gap) * (rd.pace ?? 1);
     }
     return bonus;
+  }
+
+  // The calendar waits for history: progress may not run past the next real event that is still to come.
+  function clampToHistory() {
+    if (state.track === 'myth' || state.trackCursor >= TRACK.length) return;
+    const [a, b] = era().dates;
+    const limit = TRACK[state.trackCursor].date + (b - a) * 0.01;
+    if (limit < b) state.progress = Math.min(state.progress, Math.max(0, (limit - a) / (b - a)));
   }
 
   // Calendar year on the real-history track, from era and progress.
@@ -3168,14 +4000,23 @@ function wrap(state, rng, opts) {
     // Real-history chronology: fire every track event whose date has been reached, in order.
     if (state.track !== 'myth') {
       const hy = histYear();
-      // Wait while a track event is still open, so its outcome can unlock or block the next ones.
-      while (state.alive && state.trackCursor < TRACK.length && TRACK[state.trackCursor].date <= hy && !state.pending.some((x) => x.source === 'history')) {
+      const tol = (era().dates[1] - era().dates[0]) * 0.01;
+      while (state.alive && state.trackCursor < TRACK.length && TRACK[state.trackCursor].date <= hy) {
+        // Wait while a track event is open, so its outcome can unlock or block the next ones; but history
+        // doesn't wait forever: once the next dated event is overdue, the open one resolves as recorded.
+        const open = state.pending.filter((x) => x.source === 'history');
+        if (open.length) {
+          if (TRACK[state.trackCursor].date + tol > hy) break;
+          for (const inst of open) resolve(inst, inst.defaultChoice, false);
+        }
         const def = TRACK[state.trackCursor++];
         if (def.track !== state.track || state.fired[def.id] !== undefined) continue;
         if (def.chained && !state.unlocked[def.id]) continue;
         if (eligible(def, p, { forced: true })) fire(def, 'history');
       }
     }
+
+    clampToHistory();
 
     // Random events.
     if (state.alive) {
@@ -3204,7 +4045,7 @@ function wrap(state, rng, opts) {
     // Era advance (with gate events).
     if (state.progress >= 1) {
       // Milestones: real-history events that must play out before this era can end (in data order).
-      const ms = EVENTS.find((d) => d.milestone && (d.era?.[1] ?? d.era?.[0]) === state.eraIndex && state.fired[d.id] === undefined && eligible(d, p, { forced: true }));
+      const ms = EVENTS.find((d) => d.milestone && !d.track && (d.era?.[1] ?? d.era?.[0]) === state.eraIndex && state.fired[d.id] === undefined && eligible(d, p, { forced: true }));
       if (ms) {
         if (!state.pending.some((x) => x.id === ms.id)) fire(ms, 'milestone');
         state.progress = Math.min(state.progress, 1.2);
@@ -3397,6 +4238,10 @@ const { createMinds } = (() => {
 
 
 
+
+
+ 
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 const ROLES = [
@@ -3487,7 +4332,7 @@ function createMinds(opts = {}, restore = null) {
       const id = 'npc' + ++st.uid;
       const p = () => clamp(rng.range(0, 1) * 0.6 + rng.range(0, 1) * 0.4, 0, 1);
       const npc = {
-        id, name: word(rng, 2, 3), age: rng.int(6, 70), region: region || null,
+        id, name: word(rng, 2, 3), age: rng.int(16, 70), region: region || null,
         role: rng.pick(ROLES[civState.era.index]),
         personality: { openness: p(), conscientiousness: p(), extraversion: p(), agreeableness: p(), neuroticism: p() },
         needs: Object.fromEntries(NEEDS.map((k) => [k, rng.range(0.1, 0.5)])),
@@ -3680,6 +4525,8 @@ const { gameHistory } = (() => {
 // The civ stays a plain object with the fields main.js reads (n, name, K, pop in millions, stab, res,
 // rate, year, flags, done, acts, log, relic, ...). The engine lives on a hidden property and its full
 // state is mirrored into civ.hist, so a civ that went through JSON can be revived.
+
+
 
 
 
