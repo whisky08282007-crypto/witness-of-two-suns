@@ -14,6 +14,8 @@ import earthScience from './earth-science.js';
 import earthLate from './earth-late.js';
 import earthGaps from './earth-gaps.js';
 import earthAfricaAmericas from './earth-africa-americas.js';
+import earthMedieval from './earth-medieval.js';
+import earthPersiaIndia from './earth-persia-india.js';
 
 const watch = (text, effects, extra = {}) => ({ id: 'watch', label: 'Only watch', hint: 'Let history take its course.', text, effects, ...extra });
 
@@ -121,7 +123,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas, ...earthMedieval, ...earthPersiaIndia].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 export const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 export const TRACK = earth; // real-history events in date order
 export const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

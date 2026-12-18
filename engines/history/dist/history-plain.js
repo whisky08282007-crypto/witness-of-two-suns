@@ -4110,9 +4110,245 @@ const earthAfricaAmericas = [
 return { earthAfricaAmericas };
 })();
 
+/* ---- events/earth-medieval.js ---- */
+const { earthMedieval } = (() => {
+// Real-history track: more of the 11th to 14th centuries (crusades, Mongols, famine and revolt).
+const E = earthEvent; const H = asItHappened;
+
+const earthMedieval = [
+  E({ id: 'md-clermont', date: 1095, tags: ['faith', 'war'], big: true,
+    title: 'God Wills It',
+    text: 'At Clermont, Pope Urban II answers a Byzantine plea for help against the Seljuk Turks. He calls on the knights of the West to free Jerusalem, promising remission of sins.',
+    source: 'Accounts of the speech by Fulcher of Chartres, Robert the Monk, Baldric of Dol; Riley-Smith, The First Crusade and the Idea of Crusading (1986).',
+    choices: [
+      { id: 'mercenaries', label: 'Have the Pope send only the soldiers Byzantium asked for', hint: 'No crusade; a modest alliance.', cost: 3,
+        text: 'A few thousand knights go east to serve the emperor for pay. No popular crusade, no massacre of Rhineland Jews, no kingdom of Jerusalem.', effects: { cohesion: 4, stability: 2 } },
+      H('Tens of thousands take the cross. On the way, crusaders massacre the Jews of the Rhineland; in 1099 they take Jerusalem and kill much of its population. Two centuries of crusading follow.', { faith: 6, cohesion: -6, health: -2, flags: ['crusades'] }),
+    ] }),
+  E({ id: 'md-qingming', date: 1120, tags: ['culture', 'trade'],
+    title: 'Along the River at Qingming',
+    text: 'The painter Zhang Zeduan unrolls a five-metre scroll of the capital Kaifeng at festival time: over 800 people, boats shooting a bridge, shops, inns, a fortune teller, a camel train.',
+    source: 'Qingming shanghe tu (Palace Museum, Beijing); Hansen, "The Beijing Qingming Scroll and Its Significance" (1996).',
+    choices: [
+      H('Seven years later the Jurchen sack Kaifeng. The scroll survives as the fullest picture of a medieval city anywhere.', { cohesion: 3, knowledge: 2 }),
+    ] }),
+  E({ id: 'md-becket', date: 1170, tags: ['faith', 'politics'],
+    title: 'Murder in the Cathedral',
+    text: 'King Henry II and his old friend Thomas Becket, now Archbishop of Canterbury, have quarrelled for years over whether clergy can be tried in royal courts. The king rages aloud. Four knights take him at his word.',
+    source: 'Edward Grim, Vita S. Thomae (eyewitness); Barlow, Thomas Becket (1986).',
+    choices: [
+      { id: 'stop', label: 'Stop the knights on the road', hint: 'Becket lives; the quarrel goes on.', cost: 2,
+        text: 'The knights are turned back. King and archbishop stay at odds, and the church\'s courts keep their privileges a while longer.', effects: { stability: 2 } },
+      H('Becket is cut down in his cathedral. He is made a saint within three years, and Henry does public penance at his tomb.', { faith: 5, stability: -3 }),
+    ] }),
+  E({ id: 'md-kurultai', date: 1206, figure: 'genghis', tags: ['politics', 'war'], big: true,
+    title: 'The Great Assembly on the Onon',
+    text: 'Temüjin, once an outcast boy who ate wild roots, has defeated every rival on the steppe. At a great assembly by the Onon River the clans proclaim him Chinggis Khan.',
+    source: 'The Secret History of the Mongols §202; Rashid al-Din, Jami al-Tawarikh; Atwood, Encyclopedia of Mongolia and the Mongol Empire (2004).',
+    choices: [
+      H('He breaks up the old tribes into units of tens, hundreds and thousands loyal to him alone. The Mongol empire will become the largest contiguous empire in history.', { stability: 8, cohesion: 4, flags: ['mongols'] }),
+    ] }),
+  E({ id: 'md-ain-jalut', date: 1260, figure: 'hulagu', tags: ['war'], big: true,
+    title: 'The Spring of Goliath',
+    text: 'Hulagu has destroyed Baghdad and taken Damascus, then withdrawn most of his army when the Great Khan dies. The Mamluks of Egypt, former slave soldiers, march out to meet the force left behind.',
+    source: 'al-Maqrizi, Kitab al-Suluk; Rashid al-Din; Amitai-Preiss, Mongols and Mamluks (1995).',
+    choices: [
+      { id: 'hulagu-stays', label: 'Keep Hulagu\'s whole army in Syria', hint: 'The Mongols may reach Egypt.', cost: 4,
+        text: 'Hulagu does not go home. His full army crushes the Mamluks, and Cairo falls. The last great centre of Arabic learning is gone.', effects: { knowledge: -8, stability: -6 } },
+      H('The Mamluks feign retreat and destroy the Mongol force at Ain Jalut. It is the first great Mongol defeat, and Egypt and its libraries are saved.', { stability: 3, knowledge: 2 }),
+    ] }),
+  E({ id: 'md-polo', date: 1271, figure: 'kublai', tags: ['trade', 'discovery'],
+    title: 'A Venetian at the Khan\'s Court',
+    text: 'Seventeen-year-old Marco Polo leaves Venice with his father and uncle for the court of Kublai Khan, carrying letters and holy oil from Jerusalem.',
+    source: 'Marco Polo and Rustichello, Le Devisement du monde (c. 1298); Haw, Marco Polo\'s China (2006).',
+    choices: [
+      H('He stays in Kublai\'s service seventeen years. His book, dictated in a Genoese prison, gives Europe its picture of Asia; Columbus will annotate a copy.', { knowledge: 4 }),
+    ] }),
+  E({ id: 'md-yamen', date: 1279, figure: 'kublai', tags: ['war', 'collapse'], big: true,
+    title: 'The Battle of Yamen',
+    text: 'The last Song court has fled by sea to the bay of Yamen with a boy emperor of eight. Its fleet of a thousand ships is chained together, trapped by Kublai\'s Yuan fleet.',
+    source: 'Song shi; Yuan shi; Mote, Imperial China 900–1800 (1999).',
+    choices: [
+      { id: 'escape', label: 'Break the chains and slip the boy emperor away', hint: 'A Song court survives in exile.', cost: 3,
+        text: 'A few ships break out. A Song court lives on in the south seas, a rallying point for loyalists.', effects: { cohesion: 4, stability: -2 } },
+      H('The Song fleet is destroyed. The minister Lu Xiufu takes the boy emperor in his arms and leaps into the sea. All of China is under Mongol rule.', { stability: -6, cohesion: -5, flags: ['yuan'] }),
+    ] }),
+  E({ id: 'md-great-famine', date: 1315, tags: ['famine', 'disaster', 'climate'],
+    title: 'The Great Famine',
+    text: 'Rain falls all summer across northern Europe. The grain rots in the fields, the salt cannot be dried, and sheep and cattle sicken.',
+    source: 'Chronicles of Johannes de Trokelowe and others; Jordan, The Great Famine (1996).',
+    choices: [
+      { id: 'granaries', label: 'Have the towns open their stores and buy grain from the south', hint: 'Fewer deaths.', cost: 2,
+        text: 'Granaries open and grain comes from Italy. The poor are fed, and fewer die.', effects: { food: 5, health: 3, cohesion: 3 } },
+      H('The rains return for two more years. Perhaps one in ten dies in some regions, and there are reports of people eating their seed corn, then worse.', { food: -10, health: -6, stability: -4 }),
+    ] }),
+  E({ id: 'md-ibn-battuta', date: 1325, tags: ['discovery', 'faith'],
+    title: 'The Traveller from Tangier',
+    text: 'Ibn Battuta, a 21-year-old trained in law, leaves Tangier to make the pilgrimage to Mecca. He will not come home for twenty-four years.',
+    source: 'Ibn Battuta and Ibn Juzayy, Rihla (1355); Dunn, The Adventures of Ibn Battuta (1986).',
+    choices: [
+      H('He travels about 117,000 km, to India, China, the Maldives, East Africa and Mali, serving as a judge along the way. His account is a portrait of the whole Islamic world.', { knowledge: 4, cohesion: 2 }),
+    ] }),
+  E({ id: 'md-crecy', date: 1346, tags: ['war'],
+    title: 'Crécy',
+    text: 'Edward III of England, claiming the French throne, is trapped in Picardy by a far larger French army. He sets his archers on a slope behind dug pits and waits.',
+    source: 'Froissart, Chroniques; Geoffrey le Baker; Sumption, The Hundred Years War I: Trial by Battle (1990).',
+    choices: [
+      H('French knights charge uphill again and again into longbow arrows. The flower of French chivalry dies; the Hundred Years\' War will last until 1453.', { stability: -4, health: -2 }),
+    ] }),
+  E({ id: 'md-red-turbans', date: 1351, tags: ['war', 'faith', 'politics'],
+    title: 'The Red Turbans',
+    text: 'The Yuan court drafts 150,000 labourers to repair the Yellow River dykes. A one-eyed stone statue is found in the riverbed, as a prophecy foretold, and a White Lotus sect calls for revolt.',
+    source: 'Yuan shi; Mote, in The Cambridge History of China vol. 6 (1994).',
+    choices: [
+      H('Rebellion spreads across south China. Out of it rises a former beggar monk, Zhu Yuanzhang, who will found the Ming.', { stability: -8, faith: 3, flags: ['red-turbans'] }),
+    ] }),
+  E({ id: 'md-peasants-revolt', date: 1381, tags: ['politics', 'war'],
+    title: 'When Adam Delved',
+    text: 'A third poll tax in four years. Peasants of Essex and Kent march on London, preaching with John Ball: "When Adam delved and Eve span, who was then the gentleman?"',
+    source: 'Anonimalle Chronicle; Walsingham, Historia Anglicana; Dobson, The Peasants\' Revolt of 1381 (1970).',
+    choices: [
+      { id: 'keep-word', label: 'Make the boy king keep his promises', hint: 'Serfdom ends early in England.', cost: 3,
+        text: 'Richard II honours the charters he granted at Mile End. Serfdom ends by law, and the rebels go home.', effects: { cohesion: 6, stability: 3 } },
+      H('Fourteen-year-old Richard II promises freedom, then revokes it. Wat Tyler is killed at Smithfield and John Ball executed, yet serfdom fades within a century.', { stability: -3, cohesion: -2 }),
+    ] }),
+];
+
+return { earthMedieval };
+})();
+
+/* ---- events/earth-persia-india.js ---- */
+const { earthPersiaIndia } = (() => {
+// Real-history track: Persia, India, Southeast Asia and the early Islamic world, where the timeline was thin.
+const E = earthEvent; const H = asItHappened;
+
+const earthPersiaIndia = [
+  E({ id: 'pi-rigveda', date: -1400, tags: ['faith', 'culture'],
+    title: 'Hymns Kept in Memory',
+    text: 'In the land of seven rivers, poet-priests compose hymns to Agni, Indra and the dawn. They are never written down: families of reciters learn them syllable by syllable, with pitch marks.',
+    source: 'Rigveda; Jamison and Brereton, The Rigveda (2014); UNESCO, Tradition of Vedic Chanting (2008).',
+    choices: [
+      H('The hymns are passed on by mouth, almost unchanged, for over three thousand years.', { faith: 5, cohesion: 4, knowledge: 2 }),
+    ] }),
+  E({ id: 'pi-behistun', date: -520, tags: ['politics', 'culture'],
+    title: 'The Cliff at Behistun',
+    text: 'Darius has seized the Persian throne after a mysterious usurper was killed. He has his version of events carved high on a cliff, in Old Persian, Elamite and Babylonian.',
+    source: 'Behistun inscription (DB); Herodotus 3.61–88; Briant, From Cyrus to Alexander (2002).',
+    choices: [
+      H('Darius organises the empire into satrapies with a royal road and standard coins. In the 1840s, Henry Rawlinson copies the cliff and uses it to decipher cuneiform.', { stability: 6, knowledge: 3, flags: ['persian-empire'] }),
+    ] }),
+  E({ id: 'pi-salamis', date: -480, tags: ['war'], big: true,
+    title: 'The Wooden Walls',
+    text: 'Xerxes\' army has burned Athens. The Athenians, told by the oracle to trust their "wooden walls", have taken to their ships. Themistocles sends a false message luring the Persian fleet into the straits of Salamis.',
+    source: 'Herodotus 8.40–96; Aeschylus, The Persians (472 BCE, by a veteran); Strauss, The Battle of Salamis (2004).',
+    choices: [
+      { id: 'persia', label: 'Let Xerxes see through the trick', hint: 'Greece becomes a Persian province.', cost: 4,
+        text: 'The Persian fleet waits outside. The Greek alliance breaks up; the cities submit one by one, and Athens never has its golden age.', effects: { knowledge: -6, stability: 4, cohesion: -4 } },
+      H('Packed in the narrows, the larger Persian fleet is rammed and broken. Xerxes goes home; Athens\' golden age follows.', { knowledge: 3, cohesion: 4 }),
+    ] }),
+  E({ id: 'pi-hydaspes', date: -326, figure: 'alexander', tags: ['war'],
+    title: 'The River in Flood',
+    text: 'At the Hydaspes, in the Punjab, King Porus waits on the far bank with war elephants. Alexander crosses upstream on a stormy night.',
+    source: 'Arrian, Anabasis 5.8–19; Plutarch, Alexander 60–62.',
+    choices: [
+      H('Porus is defeated but, asked how he wishes to be treated, answers "as a king". Alexander restores his kingdom. Months later, his own soldiers refuse to go further east.', { stability: -2, knowledge: 2 }),
+    ] }),
+  E({ id: 'pi-shapur', date: 260, tags: ['war', 'politics'],
+    title: 'An Emperor Taken Captive',
+    text: 'At Edessa, the Sasanian king Shapur I captures the Roman emperor Valerian and his army: the first Roman emperor ever taken alive by a foreign enemy.',
+    source: 'Shapur\'s inscription at Naqsh-e Rostam (ŠKZ); Lactantius, De mortibus persecutorum 5; Canepa, The Two Eyes of the Earth (2009).',
+    choices: [
+      H('Valerian dies in captivity. Roman prisoners build Shapur\'s dams and bridges, and his victory is carved into the rock at Naqsh-e Rostam.', { stability: -4 }),
+    ] }),
+  E({ id: 'pi-gupta', date: 320, tags: ['politics', 'culture'],
+    title: 'The Gupta Age Begins',
+    text: 'Chandragupta I, a minor king in Magadha, marries a Licchavi princess and takes the title Great King of Kings. His son Samudragupta will conquer most of northern India.',
+    source: 'Allahabad Pillar inscription of Samudragupta; Gupta gold coins; Thapar, Early India (2002).',
+    choices: [
+      H('Under the Guptas, Sanskrit literature, mathematics and astronomy flourish: Kalidasa\'s plays, decimal place-value numerals, Aryabhata\'s astronomy.', { knowledge: 5, stability: 5, flags: ['gupta'] }),
+    ] }),
+  E({ id: 'pi-khosrow', date: 531, tags: ['politics', 'culture'],
+    title: 'Khosrow of the Immortal Soul',
+    text: 'Khosrow I takes the Sasanian throne after a decade of upheaval. He reforms the land tax, rebuilds the army, and welcomes Greek philosophers exiled when Justinian closes the Academy in Athens.',
+    source: 'Agathias, Histories 2.28–32; al-Tabari; Daryaee, Sasanian Persia (2009).',
+    choices: [
+      H('Persia reaches its height. Indian works such as the Panchatantra and the game of chess come to the Persian court.', { stability: 5, knowledge: 4 }),
+    ] }),
+  E({ id: 'pi-qadisiyyah', date: 636, tags: ['war', 'faith'], big: true,
+    title: 'Al-Qadisiyyah',
+    text: 'Exhausted by a long war with Byzantium and a decade of civil war, Sasanian Persia faces the armies of the new Islamic caliphate on the Euphrates.',
+    source: 'al-Tabari, Tarikh; Kennedy, The Great Arab Conquests (2007).',
+    choices: [
+      H('After three days\' fighting the Persian general Rostam is killed. Within fifteen years the Sasanian empire is gone, and Persia slowly becomes Muslim while keeping its language.', { stability: -6, faith: 4, flags: ['caliphate'] }),
+    ] }),
+  E({ id: 'pi-harsha', date: 643, tags: ['faith', 'politics'],
+    title: 'The Assembly at Kannauj',
+    text: 'King Harsha, ruler of northern India, calls a great assembly of thousands of monks and Brahmins so the Chinese pilgrim Xuanzang can debate his teachings before them all.',
+    source: 'Xuanzang, Datang Xiyu ji; Huili, Life of Xuanzang; Banabhatta, Harshacharita.',
+    choices: [
+      H('Harsha gives away his treasure at Prayag every five years. After his death in 647, his kingdom breaks up into rival dynasties.', { faith: 3, knowledge: 3 }),
+    ] }),
+  E({ id: 'pi-chola', date: 1025, tags: ['war', 'trade'],
+    title: 'The Chola Raid on Srivijaya',
+    text: 'Rajendra Chola, whose navy controls the Bay of Bengal, sends a fleet across the sea to attack the ports of Srivijaya, the Sumatran kingdom that taxes the straits to China.',
+    source: 'Tanjore inscription of Rajendra I (1030/31); Kulke, Kesavapany and Sakhuja, Nagapattinam to Suvarnadwipa (2009).',
+    choices: [
+      H('Fourteen ports are sacked and Srivijaya\'s king captured. Srivijaya never fully recovers, and Tamil merchant guilds trade freely across Southeast Asia.', { stability: 2, food: 2 }),
+    ] }),
+  E({ id: 'pi-delhi-sultanate', date: 1206, tags: ['politics', 'faith'],
+    title: 'The Slave Who Became Sultan',
+    text: 'Muhammad of Ghor is assassinated. His general Qutb ud-din Aibak, once bought as a slave, takes power in Delhi.',
+    source: 'Minhaj-i-Siraj, Tabaqat-i Nasiri; Jackson, The Delhi Sultanate (1999).',
+    choices: [
+      H('The Delhi Sultanate will rule much of India for three centuries and shelter it from the Mongols. Aibak begins the Qutb Minar.', { stability: 4, faith: 3 }),
+    ] }),
+  E({ id: 'pi-vijayanagara', date: 1336, tags: ['politics', 'building'],
+    title: 'The City of Victory',
+    text: 'Two brothers, Harihara and Bukka, once in the Delhi sultan\'s service, found a kingdom on the Tungabhadra river in the Deccan.',
+    source: 'Copper-plate grants of Harihara I and Bukka I; Domingo Paes and Fernão Nunes (Portuguese visitors, c. 1520–35); Sewell, A Forgotten Empire (1900).',
+    choices: [
+      H('Vijayanagara becomes one of the largest cities in the world. It falls in 1565 to an alliance of Deccan sultanates, and its ruins are Hampi.', { stability: 5, faith: 3, flags: ['vijayanagara'] }),
+    ] }),
+  E({ id: 'pi-ayutthaya', date: 1767, tags: ['war', 'collapse'],
+    title: 'The Fall of Ayutthaya',
+    text: 'After a fourteen-month siege, a Burmese army breaks into Ayutthaya, capital of Siam for four centuries and one of the great trading cities of Asia.',
+    source: 'Royal Chronicles of Ayutthaya; Burmese Konbaung chronicle (Hmannan Yazawin); Baker and Phongpaichit, A History of Ayutthaya (2017).',
+    choices: [
+      H('The city is burned. Within months a half-Chinese general, Taksin, drives the Burmese out and builds a new capital; his successor moves it to Bangkok.', { stability: -6, knowledge: -3 }),
+    ] }),
+  E({ id: 'pi-tipu', date: 1799, tags: ['war'],
+    title: 'The Tiger of Mysore',
+    text: 'Tipu Sultan of Mysore has fought the British East India Company four times, with French help and iron-cased rockets. The Company storms his island fortress at Seringapatam.',
+    source: 'Beatson, A View of the Origin and Conduct of the War with Tippoo Sultaun (1800); Brittlebank, Tipu Sultan\'s Search for Legitimacy (1997).',
+    choices: [
+      { id: 'hold', label: 'Bring the French in time', hint: 'Mysore survives.', cost: 3,
+        text: 'A French force lands. Seringapatam holds, and the Company has to share southern India.', effects: { stability: 3, cohesion: 3 } },
+      H('Tipu dies fighting at a gate. The Company takes Mysore; captured rockets are studied in Woolwich and become the Congreve rocket.', { stability: -3, knowledge: 2 }),
+    ] }),
+  E({ id: 'pi-diponegoro', date: 1825, tags: ['war', 'faith'],
+    title: 'The Java War',
+    text: 'The Dutch plan a road through the ancestral graves at Tegalrejo. Prince Diponegoro of Yogyakarta, a mystic who has had visions of himself as a just king, rises in revolt.',
+    source: 'Babad Dipanagara (his own chronicle, written in exile); Carey, The Power of Prophecy (2007).',
+    choices: [
+      H('Five years of war kill some 200,000 Javanese. Diponegoro is arrested at peace talks and exiled. The Dutch impose forced cultivation of export crops.', { stability: -6, food: -4, health: -3 }),
+    ] }),
+  E({ id: 'pi-persian-constitution', date: 1906, tags: ['politics'],
+    title: 'The Persian Constitution',
+    text: 'Merchants and clergy take sanctuary in the British legation in Tehran, some 14,000 of them, until the ailing Shah Mozaffar ad-Din agrees to an elected assembly.',
+    source: 'Browne, The Persian Revolution of 1905–1909 (1910); Afary, The Iranian Constitutional Revolution (1996).',
+    choices: [
+      H('The first Majlis meets. The next shah shells it in 1908, but the revolutionaries retake Tehran the following year.', { stability: -2, cohesion: 3, knowledge: 2 }),
+    ] }),
+];
+
+return { earthPersiaIndia };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
+
 
 
 
@@ -4234,7 +4470,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas, ...earthMedieval, ...earthPersiaIndia].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
