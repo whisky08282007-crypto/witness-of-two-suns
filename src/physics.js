@@ -41,14 +41,41 @@
     }
     b[0].r = 0.1; b[1].r = 0.1 * Math.pow(mB, 0.8);
     for (const s of [b[0], b[1]]) s.strip = STRIP * s.r;
-    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0], atm: 1, loss: 0, inc };
+    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0], atm: 1, loss: 0, inc, obl: rnd(0, 0.7), axPhase: rnd(0, 6.2832), dayH: Math.round(rnd(9, 40)) };
     S.norm = 1 / fluxRaw(S);
     return S;
   }
 
   function fluxRaw(S) {
-    const [A, B, p] = S.b;
-    return 1 / dist(p, A) ** 2 + S.LB / dist(p, B) ** 2;
+    const [A, B, p] = S.b, e = eclipse(S);
+    return (1 - e.cover[0]) / dist(p, A) ** 2 + S.LB * (1 - e.cover[1]) / dist(p, B) ** 2;
+  }
+  // Eclipses as seen from the planet: when the suns' discs overlap, the nearer one hides part of the farther.
+  // Returns { front: index of the sun in front or -1, cover: [fraction of sun 0 hidden, fraction of sun 1 hidden], total }.
+  function eclipse(S) {
+    const [A, B, p] = S.b, dA = dist(p, A), dB = dist(p, B);
+    const none = { front: -1, cover: [0, 0], total: false };
+    if (p.gone) return none;
+    const aA = Math.asin(Math.min(1, A.r / dA)), aB = Math.asin(Math.min(1, B.r / dB));
+    const dot = ((A.x - p.x) * (B.x - p.x) + (A.y - p.y) * (B.y - p.y) + (A.z - p.z) * (B.z - p.z)) / (dA * dB);
+    const sep = Math.acos(Math.max(-1, Math.min(1, dot)));
+    if (sep >= aA + aB) return none;
+    const front = dA < dB ? 0 : 1, back = 1 - front, af = front ? aB : aA, ab = front ? aA : aB;
+    // Overlap area of two discs (angular radii af, ab, separation sep), as a fraction of the back disc.
+    let area;
+    if (sep <= Math.abs(af - ab)) area = Math.PI * Math.min(af, ab) ** 2;
+    else {
+      const c1 = Math.acos(Math.max(-1, Math.min(1, (sep * sep + af * af - ab * ab) / (2 * sep * af)))), c2 = Math.acos(Math.max(-1, Math.min(1, (sep * sep + ab * ab - af * af) / (2 * sep * ab))));
+      area = af * af * c1 + ab * ab * c2 - 0.5 * Math.sqrt(Math.max(0, (-sep + af + ab) * (sep + af - ab) * (sep - af + ab) * (sep + af + ab)));
+    }
+    const cover = [0, 0]; cover[back] = Math.min(1, area / (Math.PI * ab * ab));
+    return { front, cover, total: cover[back] > 0.99 };
+  }
+  // Spin axis (fixed in space) and seasons. Sub-solar latitude of each sun in degrees: + = northern summer.
+  function axis(S) { const o = S.obl || 0, f = S.axPhase || 0; return [Math.sin(o) * Math.cos(f), Math.sin(o) * Math.sin(f), Math.cos(o)]; }
+  function subsolar(S, i) {
+    const p = S.b[2], s = S.b[i], d = dist(p, s), a = axis(S);
+    return Math.asin(((s.x - p.x) * a[0] + (s.y - p.y) * a[1] + (s.z - p.z) * a[2]) / d) * 57.2958;
   }
   // Sunlight on the planet relative to its starting value (1 = baseline).
   const flux = S => S.norm * fluxRaw(S);
@@ -137,5 +164,5 @@
     return rawSystem();
   }
 
-  W2S.physics = { SUN, SUNCOL, makeSystem, advance, atmosphereTick, tempC, predict, flux, dist, bary };
+  W2S.physics = { SUN, SUNCOL, eclipse, axis, subsolar, makeSystem, advance, atmosphereTick, tempC, predict, flux, dist, bary };
 })(window.W2S = window.W2S || {});

@@ -110,6 +110,9 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .stat:hover span,#log li:hover em{color:var(--sea)}
 .card:hover{border-color:var(--sea)}
 #cname:hover{color:var(--sea)}
+.items h3{font:600 15px var(--ui);color:var(--mute);margin:0 0 8px}
+#itemlist{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 12px;font-size:14px;border-radius:18px;background:#2a1f36}
 </style>
 </head>
 <body>
@@ -123,7 +126,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     <span>Speed</span>
     <button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
     <span>View</span>
-    <button data-view="system">System</button><button data-view="planet">Planet</button><button data-view="surface">Low orbit</button>
+    <button data-view="system">System</button><button data-view="planet">Planet</button><button data-view="surface">Low orbit</button><button data-view="ground">Ground</button>
   </div>
 </header>
 
@@ -160,6 +163,10 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
         <button id="n-s">Calm<small>stability · 2</small></button>
         <button id="n-r">Shelter<small>resilience · 2</small></button>
       </div>
+    </div>
+    <div class="items" id="items">
+      <h3>Objects of their age</h3>
+      <div id="itemlist"></div>
     </div>
     <div class="chron">
       <h3>Chronicle</h3>
@@ -222,14 +229,41 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     }
     b[0].r = 0.1; b[1].r = 0.1 * Math.pow(mB, 0.8);
     for (const s of [b[0], b[1]]) s.strip = STRIP * s.r;
-    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0], atm: 1, loss: 0, inc };
+    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0], atm: 1, loss: 0, inc, obl: rnd(0, 0.7), axPhase: rnd(0, 6.2832), dayH: Math.round(rnd(9, 40)) };
     S.norm = 1 / fluxRaw(S);
     return S;
   }
 
   function fluxRaw(S) {
-    const [A, B, p] = S.b;
-    return 1 / dist(p, A) ** 2 + S.LB / dist(p, B) ** 2;
+    const [A, B, p] = S.b, e = eclipse(S);
+    return (1 - e.cover[0]) / dist(p, A) ** 2 + S.LB * (1 - e.cover[1]) / dist(p, B) ** 2;
+  }
+  // Eclipses as seen from the planet: when the suns' discs overlap, the nearer one hides part of the farther.
+  // Returns { front: index of the sun in front or -1, cover: [fraction of sun 0 hidden, fraction of sun 1 hidden], total }.
+  function eclipse(S) {
+    const [A, B, p] = S.b, dA = dist(p, A), dB = dist(p, B);
+    const none = { front: -1, cover: [0, 0], total: false };
+    if (p.gone) return none;
+    const aA = Math.asin(Math.min(1, A.r / dA)), aB = Math.asin(Math.min(1, B.r / dB));
+    const dot = ((A.x - p.x) * (B.x - p.x) + (A.y - p.y) * (B.y - p.y) + (A.z - p.z) * (B.z - p.z)) / (dA * dB);
+    const sep = Math.acos(Math.max(-1, Math.min(1, dot)));
+    if (sep >= aA + aB) return none;
+    const front = dA < dB ? 0 : 1, back = 1 - front, af = front ? aB : aA, ab = front ? aA : aB;
+    // Overlap area of two discs (angular radii af, ab, separation sep), as a fraction of the back disc.
+    let area;
+    if (sep <= Math.abs(af - ab)) area = Math.PI * Math.min(af, ab) ** 2;
+    else {
+      const c1 = Math.acos(Math.max(-1, Math.min(1, (sep * sep + af * af - ab * ab) / (2 * sep * af)))), c2 = Math.acos(Math.max(-1, Math.min(1, (sep * sep + ab * ab - af * af) / (2 * sep * ab))));
+      area = af * af * c1 + ab * ab * c2 - 0.5 * Math.sqrt(Math.max(0, (-sep + af + ab) * (sep + af - ab) * (sep - af + ab) * (sep + af + ab)));
+    }
+    const cover = [0, 0]; cover[back] = Math.min(1, area / (Math.PI * ab * ab));
+    return { front, cover, total: cover[back] > 0.99 };
+  }
+  // Spin axis (fixed in space) and seasons. Sub-solar latitude of each sun in degrees: + = northern summer.
+  function axis(S) { const o = S.obl || 0, f = S.axPhase || 0; return [Math.sin(o) * Math.cos(f), Math.sin(o) * Math.sin(f), Math.cos(o)]; }
+  function subsolar(S, i) {
+    const p = S.b[2], s = S.b[i], d = dist(p, s), a = axis(S);
+    return Math.asin(((s.x - p.x) * a[0] + (s.y - p.y) * a[1] + (s.z - p.z) * a[2]) / d) * 57.2958;
   }
   // Sunlight on the planet relative to its starting value (1 = baseline).
   const flux = S => S.norm * fluxRaw(S);
@@ -318,7 +352,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     return rawSystem();
   }
 
-  W2S.physics = { SUN, SUNCOL, makeSystem, advance, atmosphereTick, tempC, predict, flux, dist, bary };
+  W2S.physics = { SUN, SUNCOL, eclipse, axis, subsolar, makeSystem, advance, atmosphereTick, tempC, predict, flux, dist, bary };
 })(window.W2S = window.W2S || {});
 </script>
 <script>
@@ -4377,6 +4411,29 @@ W2S.history = gameHistory;
       gl_FragColor=vec4(1.-exp(-c*1.6),1.);
     }`;
 
+  // Sky seen from the ground: Rayleigh scattering (blue, 1+mu^2 phase), Mie haze around each sun, reddening by the
+  // longer air path near the horizon, and a twilight fade as each sun sets. Additive, scaled by atmosphere mass.
+  const SKY_FRAG = `
+    uniform vec3 uL0,uL1,uC0,uC1,uUp; uniform float uP0,uP1,uAtm;
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){
+      vec3 v=normalize(vW-cameraPosition); float h=dot(v,uUp);
+      vec3 beta=vec3(.16,.38,1.);
+      float path=1./(max(h,0.)+.12);
+      vec3 col=vec3(0.);
+      for(int i=0;i<2;i++){
+        vec3 L=i==0?uL0:uL1; vec3 C=i==0?uC0:uC1; float Pw=i==0?uP0:uP1;
+        float mu=dot(v,L), elev=dot(L,uUp);
+        float day=smoothstep(-.18,.12,elev);
+        vec3 ext=exp(-beta*path*.22*uAtm);
+        vec3 ray=beta*(.75*(1.+mu*mu))*ext*(1.-ext*.4);
+        float mie=pow(max(mu,0.),60.)*.6+pow(max(mu,0.),8.)*.15;
+        vec3 sunset=vec3(1.,.45,.2)*smoothstep(.25,-.05,elev)*day*pow(max(mu,0.),3.)*.8;
+        col+=C*min(Pw,4.)*(ray*day+mie*day*vec3(1.,.85,.7)+sunset);
+      }
+      col*=uAtm*(h<0.?.12:1.);
+      gl_FragColor=vec4(1.-exp(-col*1.1),1.);
+    }`;
   function glowTex() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -4386,8 +4443,8 @@ W2S.history = gameHistory;
   }
 
   let R, scene, camera, ready = false, sunM = [], glow = [], halo = [], shell = [], planet, atmo, marker, trailL = [], trailP = [[], [], []],
-    fLine, fPts = null, fT = 0, parts, pPos, pVel, pLife, pN = 400, pI = 0, lastT = -1, uniP, uniA;
-  const view = { mode: 'system', theta: 0.9, phi: 1.0, zoom: 1, tgt: new T.Vector3(), dist: 6, danger: true, forecast: false };
+    fLine, fPts = null, sky, uniS, starsM, fT = 0, parts, pPos, pVel, pLife, pN = 400, pI = 0, lastT = -1, uniP, uniA;
+  const view = { mode: 'system', yaw: 0, pitch: 0.12, theta: 0.9, phi: 1.0, zoom: 1, tgt: new T.Vector3(), dist: 6, danger: true, forecast: false };
 
   function init(canvas) {
     try { R = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { return false; }
@@ -4398,7 +4455,8 @@ W2S.history = gameHistory;
     const sp = new Float32Array(3000 * 3);
     for (let i = 0; i < 3000; i++) { const v = new T.Vector3().randomDirection().multiplyScalar(600); sp.set([v.x, v.y, v.z], i * 3); }
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-    scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xe8dcff, size: 1.4, sizeAttenuation: false })));
+    starsM = new T.PointsMaterial({ color: 0xe8dcff, size: 1.4, sizeAttenuation: false, transparent: true });
+    scene.add(new T.Points(sg, starsM));
     const sph = new T.SphereGeometry(1, 64, 32), tex = glowTex();
     for (let i = 0; i < 2; i++) {
       const m = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: SUN_FRAG, uniforms: { uC: { value: SUNHEX[i] }, uTime: { value: 0 } } }));
@@ -4417,6 +4475,9 @@ W2S.history = gameHistory;
     uniA = lightU();
     atmo = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: ATM_FRAG, uniforms: uniA, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
     atmo.scale.setScalar(PR * 1.12); scene.add(atmo);
+    uniS = { uL0: { value: new T.Vector3() }, uL1: { value: new T.Vector3() }, uC0: { value: SUNHEX[0] }, uC1: { value: SUNHEX[1] }, uUp: { value: new T.Vector3() }, uP0: { value: 1 }, uP1: { value: 0 }, uAtm: { value: 1 } };
+    sky = new T.Mesh(new T.SphereGeometry(1, 48, 24), new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: SKY_FRAG, uniforms: uniS, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    sky.visible = false; sky.renderOrder = -1; scene.add(sky);
     marker = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0x5fe0c8, sizeAttenuation: false, depthWrite: false, transparent: true, opacity: .8 }));
     marker.scale.setScalar(0.03); scene.add(marker);
     // trails
@@ -4453,6 +4514,7 @@ W2S.history = gameHistory;
       }
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (view.mode === 'ground') { view.yaw -= dx * 0.005; view.pitch = Math.min(1.4, Math.max(-0.3, view.pitch + dy * 0.004)); return; }
       view.theta -= dx * 0.006; view.phi = Math.min(3.1, Math.max(0.05, view.phi - dy * 0.006));
     });
     const up = e => {
@@ -4478,7 +4540,7 @@ W2S.history = gameHistory;
     });
     return best;
   }
-  const tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), site = new T.Vector3(), SITE = new T.Vector3(0.45, 0.62, 0.64).normalize(), axV = new T.Vector3(), yUp = new T.Vector3(0, 1, 0), qTilt = new T.Quaternion(), qSpin = new T.Quaternion();
   // Projected screen position (CSS px relative to the canvas) and radius of a body.
   function screen(q) {
     const w = R.domElement.clientWidth, h = R.domElement.clientHeight;
@@ -4496,34 +4558,39 @@ W2S.history = gameHistory;
     const cv = R.domElement, w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(h * R.getPixelRatio())) { R.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const S = G.S, b = S.b, p = b[2], time = performance.now() / 1000;
-    const sp = b.map(q => V(q));
+    const sp = b.map(q => V(q)), ground = view.mode === 'ground' && !p.gone;
     // suns
     for (let i = 0; i < 2; i++) {
       sunM[i].position.copy(sp[i]); sunM[i].scale.setScalar(b[i].r); sunM[i].material.uniforms.uTime.value = time;
       const lum = i ? S.LB : 1;
-      glow[i].position.copy(sp[i]); glow[i].scale.setScalar(b[i].r * 9 * (0.6 + 0.4 * Math.sqrt(lum) * (i ? 2 : 1)));
-      halo[i].position.copy(sp[i]); halo[i].scale.setScalar(b[i].r * 30 * (i ? 0.7 : 1));
-      shell[i].position.copy(sp[i]); shell[i].scale.setScalar(b[i].strip); shell[i].visible = view.danger && view.mode !== 'surface';
+      glow[i].position.copy(sp[i]); glow[i].scale.setScalar(b[i].r * (ground ? 3.5 : 9) * (0.6 + 0.4 * Math.sqrt(lum) * (i ? 2 : 1)));
+      halo[i].position.copy(sp[i]); halo[i].scale.setScalar(b[i].r * 30 * (i ? 0.7 : 1)); halo[i].visible = !ground;
+      shell[i].position.copy(sp[i]); shell[i].scale.setScalar(b[i].strip); shell[i].visible = view.danger && view.mode !== 'surface' && !ground;
     }
     // per-sun light reaching the planet (normalised so the starting sunlight = 1)
     const d0 = P.dist(p, b[0]), d1 = P.dist(p, b[1]);
-    const p0 = Math.min(4, S.norm / (d0 * d0)), p1 = Math.min(4, S.norm * S.LB / (d1 * d1));
+    const ec = P.eclipse(S);
+    const p0 = Math.min(4, S.norm * (1 - ec.cover[0]) / (d0 * d0)), p1 = Math.min(4, S.norm * S.LB * (1 - ec.cover[1]) / (d1 * d1));
     for (const u of [uniP, uniA]) { u.uS0.value.copy(sp[0]); u.uS1.value.copy(sp[1]); u.uP0.value = p0 * 1.6; u.uP1.value = p1 * 1.6; u.uAtm.value = S.atm; }
     uniP.uTemp.value = P.tempC(S); uniP.uLights.value = Math.min(1, G.civ.K / 70); uniP.uSeed.value = (G.civ.n * 7.13) % 50; uniP.uTime.value = time;
     const alive = !p.gone;
     planet.visible = atmo.visible = alive; marker.visible = alive && view.mode !== 'surface';
     planet.position.copy(sp[2]); atmo.position.copy(sp[2]); marker.position.copy(sp[2]);
-    planet.rotation.y = S.t * 2.5;  // spin: about 2.5 radians per time unit
+    // Spin about the tilted axis (sim axis -> Three axes). Display spin is slowed (about one day per 10 time units at 24 h) so the ground view's day and night can be watched.
+    const ax = P.axis(S); axV.set(ax[0], ax[2], -ax[1]).normalize();
+    qTilt.setFromUnitVectors(yUp, axV); qSpin.setFromAxisAngle(yUp, S.t * 0.6 * 24 / (S.dayH || 24));
+    planet.quaternion.copy(qTilt).multiply(qSpin);
     // trails
     if (S.t < lastT) trailP = [[], [], []];
     if (S.t - lastT > 0.04) { lastT = S.t; b.forEach((q, i) => { trailP[i].push([q.x, q.y, q.z]); if (trailP[i].length > 700) trailP[i].shift(); }); }
     trailL.forEach((l, i) => {
+      l.visible = !ground;
       const pts = trailP[i], n = pts.length, pos = l.geometry.attributes.position, col = l.geometry.attributes.color, c = l.userData.col;
       for (let k = 0; k < n; k++) { const f = (k + 1) / n * .7; pos.setXYZ(k, pts[k][0], pts[k][2], -pts[k][1]); col.setXYZ(k, c.r * f, c.g * f, c.b * f); }
       pos.needsUpdate = col.needsUpdate = true; l.geometry.setDrawRange(0, n); l.geometry.computeBoundingSphere();
     });
     // forecast line, refreshed every 1.5 s of real time
-    fLine.visible = view.forecast && alive;
+    fLine.visible = view.forecast && alive && !ground;
     if (view.forecast && (time - fT > 1.5 || !fPts)) {
       fT = time; const f = P.predict(S, 40, 400); fPts = f;
       fLine.geometry.setFromPoints(f.path.map(q => new T.Vector3(q[0], q[2], -q[1]))); fLine.computeLineDistances();
@@ -4544,7 +4611,24 @@ W2S.history = gameHistory;
     parts.geometry.attributes.position.needsUpdate = true;
     // camera
     const M = b[0].m + b[1].m;
-    if (view.mode === 'surface' && alive) {
+    sky.visible = false; starsM.opacity = 1; camera.near = 0.001;
+    if (view.mode === 'ground' && alive) {
+      // Stand at a fixed site on the spinning planet (the capital), look toward the brighter sun's azimuth.
+      const up = site.copy(SITE).applyQuaternion(planet.quaternion).normalize();
+      camera.position.copy(sp[2]).addScaledVector(up, PR * 1.004);
+      camera.near = PR * 0.001; 
+      const s = p0 > p1 ? sp[0] : sp[1], to = tmp.copy(s).sub(camera.position).normalize();
+      const fwd = to.sub(up.clone().multiplyScalar(to.dot(up))); if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0).cross(up); fwd.normalize();
+      fwd.applyAxisAngle(up, view.yaw);
+      const right = tmp2.copy(fwd).cross(up).normalize(); fwd.applyAxisAngle(right, view.pitch);
+      camera.up.copy(up); camera.lookAt(camera.position.clone().add(fwd));
+      sky.visible = true; sky.position.copy(camera.position); sky.scale.setScalar(PR * 0.5);
+      uniS.uUp.value.copy(up); uniS.uP0.value = p0 * 1.6; uniS.uP1.value = p1 * 1.6; uniS.uAtm.value = S.atm;
+      uniS.uL0.value.copy(sp[0]).sub(camera.position).normalize(); uniS.uL1.value.copy(sp[1]).sub(camera.position).normalize();
+      const dayLight = Math.max(p0 * Math.max(0, uniS.uL0.value.dot(up) + 0.1), p1 * Math.max(0, uniS.uL1.value.dot(up) + 0.1)) * S.atm;
+      starsM.opacity = Math.max(0.05, 1 - dayLight * 3);
+      atmo.visible = false;
+    } else if (view.mode === 'surface' && alive) {
       const s = p0 > p1 ? sp[0] : sp[1], dir = tmp.copy(s).sub(sp[2]).normalize();
       const upv = tmp2.set(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize();
       camera.position.copy(sp[2]).addScaledVector(upv, PR * 1.22).addScaledVector(dir, -PR * 0.2);
@@ -4559,6 +4643,7 @@ W2S.history = gameHistory;
       camera.position.set(Math.sin(view.phi) * Math.cos(view.theta), Math.cos(view.phi), Math.sin(view.phi) * Math.sin(view.theta)).multiplyScalar(view.dist).add(view.tgt);
       camera.lookAt(view.tgt);
     }
+    camera.updateProjectionMatrix();
     R.render(scene, camera);
   }
 
@@ -4698,6 +4783,11 @@ W2S.history = gameHistory;
       const d = dist(S.b[2], S.b[i]);
       if (d < S.b[i].strip * 2.2 && S.t - S.warn[i] > 25) { S.warn[i] = S.t; toast(`The ${SUN[i]} is drawing dangerously close`); log(`The ${SUN[i]} fills the sky. Astronomers fear the worst.`, 'bad'); }
     }
+    const ec = W2S.physics.eclipse(S);
+    // Eclipses happen often in tight systems; only total ones are recorded, at most once per 40 time units.
+    if (ec.total && !S.inEcl && S.t - (S.lastEcl ?? -99) > 40) { S.inEcl = 1; S.lastEcl = S.t; const b = 1 - ec.front;
+      log(`The ${SUN[ec.front]} slides across the face of the ${SUN[b]}. ${ec.total ? 'A total eclipse: day turns to dusk.' : 'A partial eclipse darkens the sky.'}`, ''); toast(ec.total ? 'Total eclipse' : 'Eclipse'); }
+    else if (!ec.total) S.inEcl = 0;
     if (S.darkT > 30) return 'night';
     if (S.hotT > 6) return 'boiled';
     if (s > 0.6) { const k = f > 1 ? 'hot' : 'cold'; if (!c.done.includes('sky_' + k)) return 'sky_' + k; }
@@ -4722,7 +4812,7 @@ W2S.history = gameHistory;
         toast(kind === 'collide' ? `Impact with the ${SUN[sun]}` : 'The atmosphere is being torn away');
         log(`<b>The end.</b> ${esc(CAUSE[kind](sun))}`, 'bad'); continue;
       }
-      const f = flux(S), r = H.tickCiv(G.civ, { flux: f, severity: H.severity(f), t: S.t }, h);
+      const f = flux(S), r = H.tickCiv(G.civ, { flux: f, severity: H.severity(f), t: S.t, atm: S.atm, tempC: W2S.physics.tempC(S) }, h);
       if (r === 'collapse') { log('The realm tears itself apart in civil war. Much is lost.', 'bad'); toast('Civil collapse'); }
       else if (r) { endCiv(r); return; }
       const sk = skyTick(h);
@@ -4765,6 +4855,14 @@ W2S.history = gameHistory;
       $('log').innerHTML = c.log.map((e, k) => `<li class="${e.cls || ''}" data-obj="entry:${k}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
     }
     if (G.archive.length !== lastArch) renderArchive();
+    renderItems();
+  }
+  let lastItems = '';
+  function renderItems() {
+    const HE = W2S.historyEngine; if (!HE || !HE.ITEMS || !H.engineOf) { $('items').hidden = true; return; }
+    const ei = H.engineOf(G.civ).getState().era.index, list = Object.values(HE.ITEMS).filter(i => i.era <= ei && i.era >= ei - 1);
+    const key = ei + ':' + G.civ.n; if (key === lastItems) return; lastItems = key;
+    $('itemlist').innerHTML = list.map(i => `<button class="chip" data-obj="item:${esc(i.id)}">${esc(i.name)}</button>`).join('');
   }
   function renderArchive() {
     lastArch = G.archive.length;
@@ -4777,7 +4875,7 @@ W2S.history = gameHistory;
   document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.sp; G.paused = false; render(); }));
   function setView(m) {
     G.cam = m; G.follow = m !== 'system'; RD.cam.s = 0;
-    if (use3d) { R3.view.mode = m === 'surface' && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; }
+    if (use3d) { R3.view.mode = (m === 'surface' || m === 'ground') && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; R3.view.yaw = 0; R3.view.pitch = 0.12; }
     render();
   }
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -4795,6 +4893,13 @@ W2S.history = gameHistory;
     const end = f.end ? ` Warning: the simulation ends the world in about ${Math.round(f.at * yrsPerUnit()).toLocaleString()} years (${f.end.replace(/\d$/, '')}).` : '';
     return `Closest pass in the next ${Math.round(80 * yrsPerUnit()).toLocaleString()} years: ${f2(c.d)}× the danger line, in about ${yrs.toLocaleString()} years.${end}`;
   }
+  // Season from the sub-solar latitude of whichever sun gives more light.
+  function season(s) {
+    const ph = W2S.physics, p = s.b[2], l0 = 1 / ph.dist(p, s.b[0]) ** 2, l1 = s.LB / ph.dist(p, s.b[1]) ** 2;
+    const lat = ph.subsolar(s, l0 >= l1 ? 0 : 1);
+    if (Math.abs(lat) < 8) return `equinox-like (sun over ${Math.round(lat)}°)`;
+    return `${lat > 0 ? 'northern' : 'southern'} summer, ${lat > 0 ? 'southern' : 'northern'} winter (sun over ${Math.abs(Math.round(lat))}°${lat > 0 ? 'N' : 'S'})`;
+  }
   function registerObjects() {
     const S = () => G.S, ph = W2S.physics;
     for (let i = 0; i < 2; i++) OB.register({
@@ -4811,10 +4916,11 @@ W2S.history = gameHistory;
       info: () => { const s = S(), p = s.b[2], v = Math.hypot(p.vx, p.vy, p.vz), tc = ph.tempC(s);
         const t0 = s.b[0].m / ph.dist(p, s.b[0]) ** 3, t1 = s.b[1].m / ph.dist(p, s.b[1]) ** 3;
         const bound = i => { const q = s.b[i], dv2 = (p.vx - q.vx) ** 2 + (p.vy - q.vy) ** 2 + (p.vz - q.vz) ** 2; return dv2 / 2 - q.m / ph.dist(p, q) < 0; };
-        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
+        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Axial tilt', `${Math.round((s.obl || 0) * 57.3)}°`], ['Day length', `${s.dayH || 24} hours`], ['Season', season(s)], ['Eclipse', (() => { const e = ph.eclipse(s); return e.front < 0 ? 'none' : `${Math.round(Math.max(...e.cover) * 100)}% of the ${SUN[1 - e.front]} hidden`; })()], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
       actions: () => [
         { id: 'follow', label: 'Follow the planet', run: () => setView('planet') },
         { id: 'surface', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'ground', label: 'Stand on the surface', disabled: !use3d, run: () => setView('ground') },
         { id: 'orbit', label: use3d && R3.view.forecast ? 'Hide predicted orbit' : 'Show predicted orbit', disabled: !use3d, run: () => { R3.view.forecast = !R3.view.forecast; } },
         { id: 'atm', label: 'Inspect the atmosphere', run: () => openInspector('atmosphere') },
         { id: 'civ', label: 'Inspect the civilization', run: () => openInspector('civ') },
@@ -4824,7 +4930,7 @@ W2S.history = gameHistory;
       info: () => { const s = S(); return [['Remaining', `${Math.round(s.atm * 100)}% of original mass`], ['Surface pressure', `${f2(s.atm)} bar`], ['Loss rate', `${(s.loss * 100).toFixed(2)}% per time unit`], ['Greenhouse warming', `${Math.round(33 * s.atm)} °C`], ['Lost below', '25%: the civilization cannot survive']]; },
       actions: () => [
         { id: 'why', label: 'How does a sun strip it?', run: () => { insp.note = 'Close to a sun, intense radiation and stellar wind heat the upper air until it escapes faster than volcanoes can replace it. The rate here grows with (danger radius / distance) to the sixth power, plus thermal escape when sunlight passes 4× normal.'; } },
-        { id: 'view', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'view', label: 'Look up from the ground', disabled: !use3d, run: () => setView('ground') },
       ] });
     OB.register({
       id: 'civ', kind: 'Civilization', name: () => `The ${G.civ.name}`,
@@ -4848,6 +4954,19 @@ W2S.history = gameHistory;
       id: 'record:*', kind: 'Archived civilization', name: (g, n) => { const r = G.archive.find(a => a.n === +n); return r ? `The ${r.name}` : null; },
       info: (g, n) => { const r = G.archive.find(a => a.n === +n); return [['Ended', r.cause], ['Lasted', `${r.years.toLocaleString()} years`], ['Reached', `${r.era} (Earth ≈ ${r.earth})`], ['Peak', fmtPop(r.peak)], ['System', r.sys], ['Relic they found', r.relic ? RL.get(r.relic).name : 'none'], ['Your interventions', r.acts.length ? r.acts.join('; ') : 'none']]; },
       actions: (g, n) => [{ id: 'cmp', label: 'Compare with the living civilization', run: () => { const r = G.archive.find(a => a.n === +n), c = G.civ; insp.note = `The ${c.name} are at year ${Math.round(c.year).toLocaleString()} in the ${eraOf(c.K).toLowerCase()}. The ${r.name} lasted ${r.years.toLocaleString()} years and reached the ${r.era.toLowerCase()}.`; } }] });
+    // Everyday objects of each era, from the history engine's item catalog. The witness can use or show them.
+    const HE = W2S.historyEngine, engOf = H.engineOf;
+    if (HE && HE.ITEMS && engOf) OB.register({
+      id: 'item:*', kind: 'Object', name: (g, id) => HE.ITEMS[id]?.name,
+      info: (g, id) => { const it = HE.ITEMS[id], ei = engOf(G.civ).getState().era.index, how = HE.perceive(id, ei);
+        const yr = it.date < 0 ? `${(-it.date).toLocaleString()} BCE` : `${it.date} CE`;
+        return [['Material', it.material], ['Mass', `${it.massKg} kg`], ['Size', it.size.map(v => v + ' m').join(' × ')], ['Durability', `${Math.round(it.durability * 100)}%${it.flammable ? ', burns' : ''}`], ['First known on Earth', `${yr}, ${it.region}`], ['To the ' + G.civ.name, { familiar: 'familiar', advanced: 'advanced: they could copy it with effort', wondrous: 'wondrous: partly understood', divine: 'divine: they would worship it' }[how]], ...(it.source ? [['Source', it.source]] : [])]; },
+      actions: (g, id) => HE.ITEMS[id].verbs.map(v => ({ id: v, label: `${v[0].toUpperCase()}${v.slice(1).replace('-', ' ')}`, cost: 1, disabled: G.inf < 1 || !!G.S.dying, run: () => {
+        const r = engOf(G.civ).useItem(id, v); if (!r.ok) return;
+        G.inf -= 1; const it = HE.ITEMS[id];
+        const msg = `You ${v.replace('-', ' ')} the ${it.name.toLowerCase()} before them. They find it ${r.perceived}.${r.learned.length ? ` They learn: ${r.learned.join(', ')}.` : ''}`;
+        insp.note = msg; G.civ.acts.push(`${it.name}: ${v}`); log(esc(msg), 'act');
+      } })) });
     OB.register({
       id: 'entry:*', kind: 'Chronicle entry', name: (g, i) => G.civ.log[+i] ? `Year ${Math.round(G.civ.log[+i].y).toLocaleString()}` : null,
       info: (g, i) => [['Recorded', G.civ.log[+i].text.replace(/<[^>]+>/g, '')]],
@@ -4878,7 +4997,7 @@ W2S.history = gameHistory;
   function placeLabels() {
     const els = $('labels').children;
     LBL.forEach(([id], i) => {
-      const q = G.S.b[i], s = !(i === 2 && q.gone) && R3.view.mode !== 'surface' ? R3.screen(q) : null, el = els[i];
+      const q = G.S.b[i], s = !(i === 2 && q.gone) && !(i === 2 && /surface|ground/.test(R3.view.mode)) ? R3.screen(q) : null, el = els[i];
       if (!s) { el.style.display = 'none'; return; }
       el.style.display = ''; el.style.transform = `translate(${Math.round(s.x + Math.max(6, s.rad) + 6)}px,${Math.round(s.y - 10)}px)`;
       if (i === 2) el.textContent = G.civ.name;

@@ -76,6 +76,29 @@
       gl_FragColor=vec4(1.-exp(-c*1.6),1.);
     }`;
 
+  // Sky seen from the ground: Rayleigh scattering (blue, 1+mu^2 phase), Mie haze around each sun, reddening by the
+  // longer air path near the horizon, and a twilight fade as each sun sets. Additive, scaled by atmosphere mass.
+  const SKY_FRAG = `
+    uniform vec3 uL0,uL1,uC0,uC1,uUp; uniform float uP0,uP1,uAtm;
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){
+      vec3 v=normalize(vW-cameraPosition); float h=dot(v,uUp);
+      vec3 beta=vec3(.16,.38,1.);
+      float path=1./(max(h,0.)+.12);
+      vec3 col=vec3(0.);
+      for(int i=0;i<2;i++){
+        vec3 L=i==0?uL0:uL1; vec3 C=i==0?uC0:uC1; float Pw=i==0?uP0:uP1;
+        float mu=dot(v,L), elev=dot(L,uUp);
+        float day=smoothstep(-.18,.12,elev);
+        vec3 ext=exp(-beta*path*.22*uAtm);
+        vec3 ray=beta*(.75*(1.+mu*mu))*ext*(1.-ext*.4);
+        float mie=pow(max(mu,0.),60.)*.6+pow(max(mu,0.),8.)*.15;
+        vec3 sunset=vec3(1.,.45,.2)*smoothstep(.25,-.05,elev)*day*pow(max(mu,0.),3.)*.8;
+        col+=C*min(Pw,4.)*(ray*day+mie*day*vec3(1.,.85,.7)+sunset);
+      }
+      col*=uAtm*(h<0.?.12:1.);
+      gl_FragColor=vec4(1.-exp(-col*1.1),1.);
+    }`;
   function glowTex() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -85,8 +108,8 @@
   }
 
   let R, scene, camera, ready = false, sunM = [], glow = [], halo = [], shell = [], planet, atmo, marker, trailL = [], trailP = [[], [], []],
-    fLine, fPts = null, fT = 0, parts, pPos, pVel, pLife, pN = 400, pI = 0, lastT = -1, uniP, uniA;
-  const view = { mode: 'system', theta: 0.9, phi: 1.0, zoom: 1, tgt: new T.Vector3(), dist: 6, danger: true, forecast: false };
+    fLine, fPts = null, sky, uniS, starsM, fT = 0, parts, pPos, pVel, pLife, pN = 400, pI = 0, lastT = -1, uniP, uniA;
+  const view = { mode: 'system', yaw: 0, pitch: 0.12, theta: 0.9, phi: 1.0, zoom: 1, tgt: new T.Vector3(), dist: 6, danger: true, forecast: false };
 
   function init(canvas) {
     try { R = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { return false; }
@@ -97,7 +120,8 @@
     const sp = new Float32Array(3000 * 3);
     for (let i = 0; i < 3000; i++) { const v = new T.Vector3().randomDirection().multiplyScalar(600); sp.set([v.x, v.y, v.z], i * 3); }
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-    scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xe8dcff, size: 1.4, sizeAttenuation: false })));
+    starsM = new T.PointsMaterial({ color: 0xe8dcff, size: 1.4, sizeAttenuation: false, transparent: true });
+    scene.add(new T.Points(sg, starsM));
     const sph = new T.SphereGeometry(1, 64, 32), tex = glowTex();
     for (let i = 0; i < 2; i++) {
       const m = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: SUN_FRAG, uniforms: { uC: { value: SUNHEX[i] }, uTime: { value: 0 } } }));
@@ -116,6 +140,9 @@
     uniA = lightU();
     atmo = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: ATM_FRAG, uniforms: uniA, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
     atmo.scale.setScalar(PR * 1.12); scene.add(atmo);
+    uniS = { uL0: { value: new T.Vector3() }, uL1: { value: new T.Vector3() }, uC0: { value: SUNHEX[0] }, uC1: { value: SUNHEX[1] }, uUp: { value: new T.Vector3() }, uP0: { value: 1 }, uP1: { value: 0 }, uAtm: { value: 1 } };
+    sky = new T.Mesh(new T.SphereGeometry(1, 48, 24), new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: SKY_FRAG, uniforms: uniS, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    sky.visible = false; sky.renderOrder = -1; scene.add(sky);
     marker = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0x5fe0c8, sizeAttenuation: false, depthWrite: false, transparent: true, opacity: .8 }));
     marker.scale.setScalar(0.03); scene.add(marker);
     // trails
@@ -152,6 +179,7 @@
       }
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (view.mode === 'ground') { view.yaw -= dx * 0.005; view.pitch = Math.min(1.4, Math.max(-0.3, view.pitch + dy * 0.004)); return; }
       view.theta -= dx * 0.006; view.phi = Math.min(3.1, Math.max(0.05, view.phi - dy * 0.006));
     });
     const up = e => {
@@ -177,7 +205,7 @@
     });
     return best;
   }
-  const tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), site = new T.Vector3(), SITE = new T.Vector3(0.45, 0.62, 0.64).normalize(), axV = new T.Vector3(), yUp = new T.Vector3(0, 1, 0), qTilt = new T.Quaternion(), qSpin = new T.Quaternion();
   // Projected screen position (CSS px relative to the canvas) and radius of a body.
   function screen(q) {
     const w = R.domElement.clientWidth, h = R.domElement.clientHeight;
@@ -195,34 +223,39 @@
     const cv = R.domElement, w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(h * R.getPixelRatio())) { R.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     const S = G.S, b = S.b, p = b[2], time = performance.now() / 1000;
-    const sp = b.map(q => V(q));
+    const sp = b.map(q => V(q)), ground = view.mode === 'ground' && !p.gone;
     // suns
     for (let i = 0; i < 2; i++) {
       sunM[i].position.copy(sp[i]); sunM[i].scale.setScalar(b[i].r); sunM[i].material.uniforms.uTime.value = time;
       const lum = i ? S.LB : 1;
-      glow[i].position.copy(sp[i]); glow[i].scale.setScalar(b[i].r * 9 * (0.6 + 0.4 * Math.sqrt(lum) * (i ? 2 : 1)));
-      halo[i].position.copy(sp[i]); halo[i].scale.setScalar(b[i].r * 30 * (i ? 0.7 : 1));
-      shell[i].position.copy(sp[i]); shell[i].scale.setScalar(b[i].strip); shell[i].visible = view.danger && view.mode !== 'surface';
+      glow[i].position.copy(sp[i]); glow[i].scale.setScalar(b[i].r * (ground ? 3.5 : 9) * (0.6 + 0.4 * Math.sqrt(lum) * (i ? 2 : 1)));
+      halo[i].position.copy(sp[i]); halo[i].scale.setScalar(b[i].r * 30 * (i ? 0.7 : 1)); halo[i].visible = !ground;
+      shell[i].position.copy(sp[i]); shell[i].scale.setScalar(b[i].strip); shell[i].visible = view.danger && view.mode !== 'surface' && !ground;
     }
     // per-sun light reaching the planet (normalised so the starting sunlight = 1)
     const d0 = P.dist(p, b[0]), d1 = P.dist(p, b[1]);
-    const p0 = Math.min(4, S.norm / (d0 * d0)), p1 = Math.min(4, S.norm * S.LB / (d1 * d1));
+    const ec = P.eclipse(S);
+    const p0 = Math.min(4, S.norm * (1 - ec.cover[0]) / (d0 * d0)), p1 = Math.min(4, S.norm * S.LB * (1 - ec.cover[1]) / (d1 * d1));
     for (const u of [uniP, uniA]) { u.uS0.value.copy(sp[0]); u.uS1.value.copy(sp[1]); u.uP0.value = p0 * 1.6; u.uP1.value = p1 * 1.6; u.uAtm.value = S.atm; }
     uniP.uTemp.value = P.tempC(S); uniP.uLights.value = Math.min(1, G.civ.K / 70); uniP.uSeed.value = (G.civ.n * 7.13) % 50; uniP.uTime.value = time;
     const alive = !p.gone;
     planet.visible = atmo.visible = alive; marker.visible = alive && view.mode !== 'surface';
     planet.position.copy(sp[2]); atmo.position.copy(sp[2]); marker.position.copy(sp[2]);
-    planet.rotation.y = S.t * 2.5;  // spin: about 2.5 radians per time unit
+    // Spin about the tilted axis (sim axis -> Three axes). Display spin is slowed (about one day per 10 time units at 24 h) so the ground view's day and night can be watched.
+    const ax = P.axis(S); axV.set(ax[0], ax[2], -ax[1]).normalize();
+    qTilt.setFromUnitVectors(yUp, axV); qSpin.setFromAxisAngle(yUp, S.t * 0.6 * 24 / (S.dayH || 24));
+    planet.quaternion.copy(qTilt).multiply(qSpin);
     // trails
     if (S.t < lastT) trailP = [[], [], []];
     if (S.t - lastT > 0.04) { lastT = S.t; b.forEach((q, i) => { trailP[i].push([q.x, q.y, q.z]); if (trailP[i].length > 700) trailP[i].shift(); }); }
     trailL.forEach((l, i) => {
+      l.visible = !ground;
       const pts = trailP[i], n = pts.length, pos = l.geometry.attributes.position, col = l.geometry.attributes.color, c = l.userData.col;
       for (let k = 0; k < n; k++) { const f = (k + 1) / n * .7; pos.setXYZ(k, pts[k][0], pts[k][2], -pts[k][1]); col.setXYZ(k, c.r * f, c.g * f, c.b * f); }
       pos.needsUpdate = col.needsUpdate = true; l.geometry.setDrawRange(0, n); l.geometry.computeBoundingSphere();
     });
     // forecast line, refreshed every 1.5 s of real time
-    fLine.visible = view.forecast && alive;
+    fLine.visible = view.forecast && alive && !ground;
     if (view.forecast && (time - fT > 1.5 || !fPts)) {
       fT = time; const f = P.predict(S, 40, 400); fPts = f;
       fLine.geometry.setFromPoints(f.path.map(q => new T.Vector3(q[0], q[2], -q[1]))); fLine.computeLineDistances();
@@ -243,7 +276,24 @@
     parts.geometry.attributes.position.needsUpdate = true;
     // camera
     const M = b[0].m + b[1].m;
-    if (view.mode === 'surface' && alive) {
+    sky.visible = false; starsM.opacity = 1; camera.near = 0.001;
+    if (view.mode === 'ground' && alive) {
+      // Stand at a fixed site on the spinning planet (the capital), look toward the brighter sun's azimuth.
+      const up = site.copy(SITE).applyQuaternion(planet.quaternion).normalize();
+      camera.position.copy(sp[2]).addScaledVector(up, PR * 1.004);
+      camera.near = PR * 0.001; 
+      const s = p0 > p1 ? sp[0] : sp[1], to = tmp.copy(s).sub(camera.position).normalize();
+      const fwd = to.sub(up.clone().multiplyScalar(to.dot(up))); if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0).cross(up); fwd.normalize();
+      fwd.applyAxisAngle(up, view.yaw);
+      const right = tmp2.copy(fwd).cross(up).normalize(); fwd.applyAxisAngle(right, view.pitch);
+      camera.up.copy(up); camera.lookAt(camera.position.clone().add(fwd));
+      sky.visible = true; sky.position.copy(camera.position); sky.scale.setScalar(PR * 0.5);
+      uniS.uUp.value.copy(up); uniS.uP0.value = p0 * 1.6; uniS.uP1.value = p1 * 1.6; uniS.uAtm.value = S.atm;
+      uniS.uL0.value.copy(sp[0]).sub(camera.position).normalize(); uniS.uL1.value.copy(sp[1]).sub(camera.position).normalize();
+      const dayLight = Math.max(p0 * Math.max(0, uniS.uL0.value.dot(up) + 0.1), p1 * Math.max(0, uniS.uL1.value.dot(up) + 0.1)) * S.atm;
+      starsM.opacity = Math.max(0.05, 1 - dayLight * 3);
+      atmo.visible = false;
+    } else if (view.mode === 'surface' && alive) {
       const s = p0 > p1 ? sp[0] : sp[1], dir = tmp.copy(s).sub(sp[2]).normalize();
       const upv = tmp2.set(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize();
       camera.position.copy(sp[2]).addScaledVector(upv, PR * 1.22).addScaledVector(dir, -PR * 0.2);
@@ -258,6 +308,7 @@
       camera.position.set(Math.sin(view.phi) * Math.cos(view.theta), Math.cos(view.phi), Math.sin(view.phi) * Math.sin(view.theta)).multiplyScalar(view.dist).add(view.tgt);
       camera.lookAt(view.tgt);
     }
+    camera.updateProjectionMatrix();
     R.render(scene, camera);
   }
 

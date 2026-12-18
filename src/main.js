@@ -96,6 +96,11 @@
       const d = dist(S.b[2], S.b[i]);
       if (d < S.b[i].strip * 2.2 && S.t - S.warn[i] > 25) { S.warn[i] = S.t; toast(`The ${SUN[i]} is drawing dangerously close`); log(`The ${SUN[i]} fills the sky. Astronomers fear the worst.`, 'bad'); }
     }
+    const ec = W2S.physics.eclipse(S);
+    // Eclipses happen often in tight systems; only total ones are recorded, at most once per 40 time units.
+    if (ec.total && !S.inEcl && S.t - (S.lastEcl ?? -99) > 40) { S.inEcl = 1; S.lastEcl = S.t; const b = 1 - ec.front;
+      log(`The ${SUN[ec.front]} slides across the face of the ${SUN[b]}. ${ec.total ? 'A total eclipse: day turns to dusk.' : 'A partial eclipse darkens the sky.'}`, ''); toast(ec.total ? 'Total eclipse' : 'Eclipse'); }
+    else if (!ec.total) S.inEcl = 0;
     if (S.darkT > 30) return 'night';
     if (S.hotT > 6) return 'boiled';
     if (s > 0.6) { const k = f > 1 ? 'hot' : 'cold'; if (!c.done.includes('sky_' + k)) return 'sky_' + k; }
@@ -120,7 +125,7 @@
         toast(kind === 'collide' ? `Impact with the ${SUN[sun]}` : 'The atmosphere is being torn away');
         log(`<b>The end.</b> ${esc(CAUSE[kind](sun))}`, 'bad'); continue;
       }
-      const f = flux(S), r = H.tickCiv(G.civ, { flux: f, severity: H.severity(f), t: S.t }, h);
+      const f = flux(S), r = H.tickCiv(G.civ, { flux: f, severity: H.severity(f), t: S.t, atm: S.atm, tempC: W2S.physics.tempC(S) }, h);
       if (r === 'collapse') { log('The realm tears itself apart in civil war. Much is lost.', 'bad'); toast('Civil collapse'); }
       else if (r) { endCiv(r); return; }
       const sk = skyTick(h);
@@ -163,6 +168,14 @@
       $('log').innerHTML = c.log.map((e, k) => `<li class="${e.cls || ''}" data-obj="entry:${k}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
     }
     if (G.archive.length !== lastArch) renderArchive();
+    renderItems();
+  }
+  let lastItems = '';
+  function renderItems() {
+    const HE = W2S.historyEngine; if (!HE || !HE.ITEMS || !H.engineOf) { $('items').hidden = true; return; }
+    const ei = H.engineOf(G.civ).getState().era.index, list = Object.values(HE.ITEMS).filter(i => i.era <= ei && i.era >= ei - 1);
+    const key = ei + ':' + G.civ.n; if (key === lastItems) return; lastItems = key;
+    $('itemlist').innerHTML = list.map(i => `<button class="chip" data-obj="item:${esc(i.id)}">${esc(i.name)}</button>`).join('');
   }
   function renderArchive() {
     lastArch = G.archive.length;
@@ -175,7 +188,7 @@
   document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.sp; G.paused = false; render(); }));
   function setView(m) {
     G.cam = m; G.follow = m !== 'system'; RD.cam.s = 0;
-    if (use3d) { R3.view.mode = m === 'surface' && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; }
+    if (use3d) { R3.view.mode = (m === 'surface' || m === 'ground') && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; R3.view.yaw = 0; R3.view.pitch = 0.12; }
     render();
   }
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -193,6 +206,13 @@
     const end = f.end ? ` Warning: the simulation ends the world in about ${Math.round(f.at * yrsPerUnit()).toLocaleString()} years (${f.end.replace(/\d$/, '')}).` : '';
     return `Closest pass in the next ${Math.round(80 * yrsPerUnit()).toLocaleString()} years: ${f2(c.d)}× the danger line, in about ${yrs.toLocaleString()} years.${end}`;
   }
+  // Season from the sub-solar latitude of whichever sun gives more light.
+  function season(s) {
+    const ph = W2S.physics, p = s.b[2], l0 = 1 / ph.dist(p, s.b[0]) ** 2, l1 = s.LB / ph.dist(p, s.b[1]) ** 2;
+    const lat = ph.subsolar(s, l0 >= l1 ? 0 : 1);
+    if (Math.abs(lat) < 8) return `equinox-like (sun over ${Math.round(lat)}°)`;
+    return `${lat > 0 ? 'northern' : 'southern'} summer, ${lat > 0 ? 'southern' : 'northern'} winter (sun over ${Math.abs(Math.round(lat))}°${lat > 0 ? 'N' : 'S'})`;
+  }
   function registerObjects() {
     const S = () => G.S, ph = W2S.physics;
     for (let i = 0; i < 2; i++) OB.register({
@@ -209,10 +229,11 @@
       info: () => { const s = S(), p = s.b[2], v = Math.hypot(p.vx, p.vy, p.vz), tc = ph.tempC(s);
         const t0 = s.b[0].m / ph.dist(p, s.b[0]) ** 3, t1 = s.b[1].m / ph.dist(p, s.b[1]) ** 3;
         const bound = i => { const q = s.b[i], dv2 = (p.vx - q.vx) ** 2 + (p.vy - q.vy) ** 2 + (p.vz - q.vz) ** 2; return dv2 / 2 - q.m / ph.dist(p, q) < 0; };
-        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
+        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Axial tilt', `${Math.round((s.obl || 0) * 57.3)}°`], ['Day length', `${s.dayH || 24} hours`], ['Season', season(s)], ['Eclipse', (() => { const e = ph.eclipse(s); return e.front < 0 ? 'none' : `${Math.round(Math.max(...e.cover) * 100)}% of the ${SUN[1 - e.front]} hidden`; })()], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
       actions: () => [
         { id: 'follow', label: 'Follow the planet', run: () => setView('planet') },
         { id: 'surface', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'ground', label: 'Stand on the surface', disabled: !use3d, run: () => setView('ground') },
         { id: 'orbit', label: use3d && R3.view.forecast ? 'Hide predicted orbit' : 'Show predicted orbit', disabled: !use3d, run: () => { R3.view.forecast = !R3.view.forecast; } },
         { id: 'atm', label: 'Inspect the atmosphere', run: () => openInspector('atmosphere') },
         { id: 'civ', label: 'Inspect the civilization', run: () => openInspector('civ') },
@@ -222,7 +243,7 @@
       info: () => { const s = S(); return [['Remaining', `${Math.round(s.atm * 100)}% of original mass`], ['Surface pressure', `${f2(s.atm)} bar`], ['Loss rate', `${(s.loss * 100).toFixed(2)}% per time unit`], ['Greenhouse warming', `${Math.round(33 * s.atm)} °C`], ['Lost below', '25%: the civilization cannot survive']]; },
       actions: () => [
         { id: 'why', label: 'How does a sun strip it?', run: () => { insp.note = 'Close to a sun, intense radiation and stellar wind heat the upper air until it escapes faster than volcanoes can replace it. The rate here grows with (danger radius / distance) to the sixth power, plus thermal escape when sunlight passes 4× normal.'; } },
-        { id: 'view', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'view', label: 'Look up from the ground', disabled: !use3d, run: () => setView('ground') },
       ] });
     OB.register({
       id: 'civ', kind: 'Civilization', name: () => `The ${G.civ.name}`,
@@ -246,6 +267,19 @@
       id: 'record:*', kind: 'Archived civilization', name: (g, n) => { const r = G.archive.find(a => a.n === +n); return r ? `The ${r.name}` : null; },
       info: (g, n) => { const r = G.archive.find(a => a.n === +n); return [['Ended', r.cause], ['Lasted', `${r.years.toLocaleString()} years`], ['Reached', `${r.era} (Earth ≈ ${r.earth})`], ['Peak', fmtPop(r.peak)], ['System', r.sys], ['Relic they found', r.relic ? RL.get(r.relic).name : 'none'], ['Your interventions', r.acts.length ? r.acts.join('; ') : 'none']]; },
       actions: (g, n) => [{ id: 'cmp', label: 'Compare with the living civilization', run: () => { const r = G.archive.find(a => a.n === +n), c = G.civ; insp.note = `The ${c.name} are at year ${Math.round(c.year).toLocaleString()} in the ${eraOf(c.K).toLowerCase()}. The ${r.name} lasted ${r.years.toLocaleString()} years and reached the ${r.era.toLowerCase()}.`; } }] });
+    // Everyday objects of each era, from the history engine's item catalog. The witness can use or show them.
+    const HE = W2S.historyEngine, engOf = H.engineOf;
+    if (HE && HE.ITEMS && engOf) OB.register({
+      id: 'item:*', kind: 'Object', name: (g, id) => HE.ITEMS[id]?.name,
+      info: (g, id) => { const it = HE.ITEMS[id], ei = engOf(G.civ).getState().era.index, how = HE.perceive(id, ei);
+        const yr = it.date < 0 ? `${(-it.date).toLocaleString()} BCE` : `${it.date} CE`;
+        return [['Material', it.material], ['Mass', `${it.massKg} kg`], ['Size', it.size.map(v => v + ' m').join(' × ')], ['Durability', `${Math.round(it.durability * 100)}%${it.flammable ? ', burns' : ''}`], ['First known on Earth', `${yr}, ${it.region}`], ['To the ' + G.civ.name, { familiar: 'familiar', advanced: 'advanced: they could copy it with effort', wondrous: 'wondrous: partly understood', divine: 'divine: they would worship it' }[how]], ...(it.source ? [['Source', it.source]] : [])]; },
+      actions: (g, id) => HE.ITEMS[id].verbs.map(v => ({ id: v, label: `${v[0].toUpperCase()}${v.slice(1).replace('-', ' ')}`, cost: 1, disabled: G.inf < 1 || !!G.S.dying, run: () => {
+        const r = engOf(G.civ).useItem(id, v); if (!r.ok) return;
+        G.inf -= 1; const it = HE.ITEMS[id];
+        const msg = `You ${v.replace('-', ' ')} the ${it.name.toLowerCase()} before them. They find it ${r.perceived}.${r.learned.length ? ` They learn: ${r.learned.join(', ')}.` : ''}`;
+        insp.note = msg; G.civ.acts.push(`${it.name}: ${v}`); log(esc(msg), 'act');
+      } })) });
     OB.register({
       id: 'entry:*', kind: 'Chronicle entry', name: (g, i) => G.civ.log[+i] ? `Year ${Math.round(G.civ.log[+i].y).toLocaleString()}` : null,
       info: (g, i) => [['Recorded', G.civ.log[+i].text.replace(/<[^>]+>/g, '')]],
@@ -276,7 +310,7 @@
   function placeLabels() {
     const els = $('labels').children;
     LBL.forEach(([id], i) => {
-      const q = G.S.b[i], s = !(i === 2 && q.gone) && R3.view.mode !== 'surface' ? R3.screen(q) : null, el = els[i];
+      const q = G.S.b[i], s = !(i === 2 && q.gone) && !(i === 2 && /surface|ground/.test(R3.view.mode)) ? R3.screen(q) : null, el = els[i];
       if (!s) { el.style.display = 'none'; return; }
       el.style.display = ''; el.style.transform = `translate(${Math.round(s.x + Math.max(6, s.rad) + 6)}px,${Math.round(s.y - 10)}px)`;
       if (i === 2) el.textContent = G.civ.name;

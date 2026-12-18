@@ -35,7 +35,7 @@ next world, and a new civilization begins.
 | Relics (9 items, effects + flags) | Done in `src/relics.js` |
 | Game loop, dialogs, archive, save/restore | Done in `src/main.js` |
 | Renderer | **3D** in `src/render3d.js` (Three.js r160 global, shaders for suns, planet, atmosphere; trails, danger shells, forecast line, stripping particles; System / Planet / Low-orbit cameras). `src/render.js` is the 2D fallback when WebGL or the CDN is unavailable, and still draws the small sky strip. |
-| Object/interaction system | Built in `src/objects.js` + inspector in `main.js`: suns, planet, atmosphere, civilization, stats, relics, archive records, chronicle entries. Next: event choices, items from the item catalog |
+| Object/interaction system | Built in `src/objects.js` + inspector in `main.js`: suns, planet, atmosphere, civilization, stats, relics, archive records, chronicle entries, and the history engine's **item catalog** ("Objects of their age": physical properties, how this people perceives it, verbs that call `useItem`). Next: historical figures, event choices |
 | History engine | **Live**: `engines/history/` (ES modules; `node engines/history/tools/build-plain.mjs` writes `dist/history-plain.js`, which index.html loads as W2S.history). Real-history events, 44 historical figures, 53 interactive items, NPC minds. `src/history.js` is the older v1 engine, kept as a reference/fallback |
 
 The playable v1 (2D) is in `dist/index.html`.
@@ -160,8 +160,8 @@ Three.js r160 UMD (`https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.j
   stripping shows as a particle tail blown away from the sun doing the damage.
 - **Space**: star points on a sphere; orbit trails as line ring buffers; faint danger shells at each sun's
   strip radius; dashed predicted orbit from `predict`.
-- **Camera modes**: system (barycentre), follow planet, **surface view** (camera on the planet looking at the
-  two suns, sky colour from scattering). Mouse/touch drag to orbit, wheel/pinch to zoom, click to inspect.
+- **Camera modes**: System (barycentre), Planet (follow), Low orbit, **Ground** (standing at a fixed site on the
+  spinning planet; scattering sky dome; drag to look around; stars fade by day). Mouse/touch drag to orbit, wheel/pinch to zoom, click to inspect.
 - Sim → Three axes: `x → x`, `y → -z`, `z → y` (orbital plane horizontal).
 
 ## Known simplifications
@@ -169,6 +169,10 @@ Three.js r160 UMD (`https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.j
 - Suns are point masses; planet mass is tiny (3e-6) but still integrated (full 3-body, not restricted).
 - Atmosphere loss is an empirical rate `0.5·(strip/d)^6` plus thermal escape, not a hydrodynamic model.
 - Temperature is a one-layer greenhouse estimate (Earth-like baseline 15 °C).
+- The system is compact: suns are ~0.1 orbit radii across, so from the ground they look ~10× wider than our Sun. Kept for physical consistency with the collision radius.
+- Spin: each world gets an axial tilt (0–40°, fixed in space, so seasons follow the sun's sub-solar latitude) and a day length (9–40 h). Displayed spin is slowed so day and night can be watched.
+- Eclipses: disc-overlap geometry from the planet; the hidden fraction of a sun's light is removed from sunlight, temperature and lighting. Only total eclipses are written to the chronicle.
+- Ground sky: single-scattering approximation (Rayleigh 1+μ² phase, Mie halo, horizon reddening by air path), scaled by atmosphere mass.
 - History speed: knowledge grows with stability and climate; the year counter advances along Earth's
   timeline slope, so civilizations can run ahead of or behind Earth.
 
@@ -176,8 +180,7 @@ Three.js r160 UMD (`https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.j
 
 1. 3D renderer + object/interaction system (keep the 2D renderer as a fallback when WebGL is unavailable).
 2. Merge the richer history engine behind the adapter; relic effects by era gap.
-3. More physics: planet spin and day length, seasons from tilt, tidal locking, eclipses when suns align
-   (visible in surface view), sun evolution over long times.
+3. More physics: tidal locking, seasons feeding the climate model, sun evolution over long times. (Spin, tilt, seasons display and eclipses are done.)
 4. Sound (procedural), accessibility pass, mobile controls.
 
 ## Working on this repo
