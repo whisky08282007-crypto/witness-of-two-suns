@@ -422,7 +422,7 @@ export function createMinds(opts = {}, restore = null) {
     npc.said ||= [];
     let text = compose(npc, topic, stimulus);
     // Never say the exact same thing twice in a row of recent thoughts.
-    for (let k = 0; k < 8 && npc.said.includes(text); k++) text = compose(npc, k < 4 ? topic : chooseTopic(npc, stimulus), stimulus);
+    for (let k = 0; k < 12 && npc.said.includes(text); k++) text = compose(npc, k < 4 || stimulus ? topic : chooseTopic(npc, null), stimulus);
     npc.said = [text, ...npc.said].slice(0, 16);
     npc.recent = [topic, ...npc.recent].slice(0, 3);
     npc.lastThought = text;

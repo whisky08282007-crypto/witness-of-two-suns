@@ -4066,9 +4066,304 @@ const earthLate = [
 return { earthLate };
 })();
 
+/* ---- events/earth-gaps.js ---- */
+const { earthGaps } = (() => {
+// Real-history track: documented events that fill thin stretches of the timeline
+// (Western Zhou to the Iron Age, the Han-to-Sui centuries, and the 8th to 10th centuries).
+const E = earthEvent; const H = asItHappened;
+
+const earthGaps = [
+  E({ id: 'gp-zhou-zhao', date: -977, tags: ['war', 'politics'],
+    title: 'The King Who Did Not Return',
+    text: 'King Zhao of Zhou leads his six armies south against the lands of Chu along the Han River. The bronze inscriptions of his officers boast of captured metal.',
+    source: 'Bamboo Annals (Zhushu jinian); Shiji, Zhou benji; Shaughnessy, Sources of Western Zhou History (1991).',
+    choices: [
+      { id: 'stay', label: 'Turn the king back before the river', hint: 'The army survives; the south stays unconquered.', cost: 2,
+        text: 'An omen of a dark sky turns the king homeward. The six armies survive, and Zhou never pushes south again.', effects: { stability: 5 } },
+      H('The armies are lost and the king drowns crossing the Han. Zhou\'s expansion south stops, and the court never fully explains it.', { stability: -6, cohesion: -3 }),
+    ] }),
+  E({ id: 'gp-phoenician-alphabet', date: -1000, tags: ['culture', 'trade'],
+    title: 'Twenty-Two Letters',
+    text: 'At Byblos, scribes carve a curse onto the sarcophagus of King Ahiram using only twenty-two signs, each for one consonant. Merchants can learn it in days.',
+    source: 'Ahiram sarcophagus inscription (KAI 1), c. 1000 BCE; Naveh, Early History of the Alphabet (1982).',
+    choices: [
+      H('Phoenician traders carry the alphabet across the Mediterranean. Greek, Latin, Aramaic, Hebrew and Arabic letters all descend from it.', { knowledge: 6, cohesion: 2, flags: ['alphabet'] }),
+    ] }),
+  E({ id: 'gp-nimrud-banquet', date: -879, tags: ['politics', 'building'],
+    title: 'The Banquet at Kalhu',
+    text: 'Ashurnasirpal II of Assyria finishes his new capital at Kalhu (Nimrud) and feeds 69,574 guests for ten days. His palace walls show flayed rebels and conquered kings.',
+    source: 'Banquet Stele of Ashurnasirpal II (British Museum / Mosul Museum); Grayson, Assyrian Rulers of the Early First Millennium BC I (1991).',
+    choices: [
+      H('Assyria becomes the first great empire of the Iron Age, ruling by terror and deportation for two and a half centuries.', { stability: 6, cohesion: -3, flags: ['assyria'] }),
+    ] }),
+  E({ id: 'gp-olympics', date: -776, tags: ['culture'],
+    title: 'The Footrace at Olympia',
+    text: 'Greeks from rival cities gather at the sanctuary of Zeus at Olympia. Koroibos, a cook from Elis, wins the stadion footrace. A sacred truce lets athletes travel safely.',
+    source: 'Pausanias, Description of Greece 5.8; Hippias of Elis\' victor list (via later authors); Miller, Ancient Greek Athletics (2004).',
+    choices: [
+      H('The games are held every four years for over a thousand years, and Greeks begin counting time in Olympiads.', { cohesion: 5, stability: 2 }),
+    ] }),
+  E({ id: 'gp-chunqiu', date: -722, tags: ['culture', 'politics'],
+    title: 'The Annals of Lu Begin',
+    text: 'The court scribes of the small state of Lu start a year-by-year record: eclipses, deaths of rulers, wars, floods. It will run for 242 years.',
+    source: 'Chunqiu (Spring and Autumn Annals) with the Zuo zhuan; Durrant, Li and Schaberg, Zuo Tradition (2016).',
+    choices: [
+      H('Later tradition credits Confucius with editing the annals, and the whole age is named after them: the Spring and Autumn period. They record 36 solar eclipses, many verifiable today.', { knowledge: 4, flags: ['annals'] }),
+    ] }),
+  E({ id: 'gp-sennacherib', date: -701, tags: ['war'], req: { flags: ['assyria'] },
+    title: 'Like a Bird in a Cage',
+    text: 'Sennacherib of Assyria takes forty-six walled towns of Judah and besieges Jerusalem. King Hezekiah has cut a tunnel to bring spring water inside the walls.',
+    source: 'Sennacherib\'s annals (Taylor and Chicago prisms); Siloam tunnel inscription; 2 Kings 18–19.',
+    choices: [
+      H('Jerusalem is not taken. Hezekiah pays a heavy tribute, and the Assyrian annals boast only that he was shut up "like a bird in a cage".', { stability: -2, faith: 3 }),
+    ] }),
+  E({ id: 'gp-nineveh', date: -612, tags: ['war', 'collapse'], big: true, req: { flags: ['assyria'] },
+    title: 'The Fall of Nineveh',
+    text: 'Babylonians and Medes besiege Nineveh, the largest city in the world. The empire that ruled by fear has run out of friends.',
+    source: 'Babylonian Chronicle (Fall of Nineveh Chronicle, ABC 3); Nahum 2–3; Radner, Ancient Assyria (2015).',
+    choices: [
+      { id: 'spare', label: 'Spare the great library', hint: 'Assyria falls, but its tablets are carried away whole.', cost: 2,
+        text: 'The attackers carry off Ashurbanipal\'s library instead of burning the palace over it. Babylon inherits it complete.', effects: { knowledge: 6, stability: -6 } },
+      H('Nineveh is sacked and burned, and Assyria vanishes within three years. The fire bakes Ashurbanipal\'s clay library hard, preserving it for excavators 2,400 years later.', { stability: -8, knowledge: 2 }),
+    ] }),
+  E({ id: 'gp-guangwu', date: 25, tags: ['politics', 'war'],
+    title: 'The Han Restored',
+    text: 'After Wang Mang\'s fall, rebels and pretenders carve up China. Liu Xiu, a distant Han relative, wins at Kunyang during a storm and claims the throne.',
+    source: 'Hou Hanshu, Guangwu di ji; Bielenstein, The Restoration of the Han Dynasty (1953–79).',
+    choices: [
+      H('As Emperor Guangwu he moves the capital to Luoyang and rules frugally. The Eastern Han lasts nearly two centuries.', { stability: 8, cohesion: 4, flags: ['eastern-han'] }),
+    ] }),
+  E({ id: 'gp-gan-ying', date: 97, tags: ['trade', 'discovery'],
+    title: 'The Envoy at the Western Sea',
+    text: 'General Ban Chao sends his envoy Gan Ying west to find Daqin, the great empire beyond Parthia. At the Persian Gulf, Parthian sailors warn him the voyage can take two years and men die of longing for home.',
+    source: 'Hou Hanshu, Xiyu zhuan (Account of the Western Regions); Hill, Through the Jade Gate to Rome (2009).',
+    choices: [
+      { id: 'sail', label: 'Give Gan Ying the courage to sail on', hint: 'Han and Rome meet directly.', cost: 3,
+        text: 'Gan Ying sails. A Han envoy reaches the Roman world, and the two empires learn of each other first-hand, not through Parthian middlemen.', effects: { knowledge: 8, cohesion: 2, flags: ['east-west-contact'] } },
+      H('Gan Ying turns back. The Parthians, who profit from the silk trade, keep the two empires apart. China and Rome never exchange envoys directly.', { knowledge: 1 }),
+    ] }),
+  E({ id: 'gp-andun', date: 166, tags: ['trade'],
+    title: 'Men from Daqin',
+    text: 'Travellers arrive at the Han court by sea through Rinan (in today\'s Vietnam), claiming to be sent by Andun, king of Daqin. They bring ivory, rhinoceros horn and tortoiseshell.',
+    source: 'Hou Hanshu, Xiyu zhuan (the embassy of 166, often linked to Marcus Aurelius Antoninus); Leslie and Gardiner, The Roman Empire in Chinese Sources (1996).',
+    choices: [
+      H('Han scholars note the gifts are nothing rare. The "embassy" was probably private Roman merchants, but it is the first recorded contact by sea.', { knowledge: 2 }),
+    ] }),
+  E({ id: 'gp-han-ends', date: 220, tags: ['politics', 'collapse'], big: true,
+    title: 'The Last Han Emperor Steps Down',
+    text: 'Cao Cao is dead. His son Cao Pi has the powerless Emperor Xian abdicate in a carefully staged ceremony, declaring the Mandate of Heaven has passed.',
+    source: 'Sanguozhi, Wei shu; de Crespigny, Imperial Warlord (2010).',
+    choices: [
+      H('The Han dynasty ends after four centuries. Wei, Shu and Wu each claim to be its rightful heir: the Three Kingdoms.', { stability: -8, cohesion: -6, flags: ['three-kingdoms'] }),
+    ] }),
+  E({ id: 'gp-jin-unity', date: 280, tags: ['war', 'politics'],
+    title: 'Chains on the Yangtze',
+    text: 'Wu stretches iron chains across the Yangtze to stop the Jin fleet. Jin\'s commander Wang Jun sends burning rafts loaded with oil to melt them.',
+    source: 'Jin shu, Wang Jun zhuan; Zizhi tongjian 81.',
+    choices: [
+      H('The chains break, Wu surrenders and China is reunited under Jin, briefly. Within a generation the War of the Eight Princes tears it apart again.', { stability: 6, cohesion: 3 }),
+    ] }),
+  E({ id: 'gp-yongjia', date: 311, tags: ['war', 'collapse'], big: true,
+    title: 'The Disaster of Yongjia',
+    text: 'Exhausted by civil war among the princes, Jin cannot defend its capital. Xiongnu forces of Han-Zhao storm Luoyang and capture Emperor Huai.',
+    source: 'Jin shu; Zizhi tongjian 87; Graff, Medieval Chinese Warfare 300–900 (2002).',
+    choices: [
+      { id: 'hold', label: 'Unite the princes in time', hint: 'Luoyang holds; the north stays Chinese.', cost: 4,
+        text: 'The princes bury their feud long enough to hold Luoyang. The north does not fall, though Jin stays fragile.', effects: { stability: 4 } },
+      H('Luoyang burns and tens of thousands die. Northern elites flee south of the Yangtze; the north splits into the Sixteen Kingdoms for over a century.', { stability: -10, cohesion: -6, health: -4 }),
+    ] }),
+  E({ id: 'gp-orchid-pavilion', date: 353, tags: ['culture'],
+    title: 'The Orchid Pavilion Gathering',
+    text: 'Forty-two friends drink wine floated down a winding stream near Shaoxing, each composing a poem when a cup stops before him. Wang Xizhi writes the preface, slightly drunk.',
+    source: 'Wang Xizhi, Lanting ji xu (353); Ledderose, Mi Fu and the Classical Tradition of Chinese Calligraphy (1979).',
+    choices: [
+      H('The preface becomes the most famous work of Chinese calligraphy. Emperor Taizong of Tang reportedly has the original buried with him.', { cohesion: 3, faith: 1, knowledge: 2 }),
+    ] }),
+  E({ id: 'gp-faxian', date: 399, tags: ['faith', 'discovery'],
+    title: 'Faxian Walks to India',
+    text: 'The monk Faxian, already about sixty, sets out from Chang\'an to find complete Buddhist rules for monks. He crosses the Taklamakan, where the only path markers are the bones of the dead.',
+    source: 'Faxian, Foguo ji (Record of Buddhist Kingdoms, c. 416); Legge, A Record of Buddhistic Kingdoms (1886).',
+    choices: [
+      H('Fourteen years later he returns by sea through Sri Lanka and Java, survives a typhoon, and translates the texts he carried. His record is a key source on Gupta India.', { faith: 4, knowledge: 4 }),
+    ] }),
+  E({ id: 'gp-alaric', date: 410, tags: ['war', 'collapse'],
+    title: 'Rome Is Sacked',
+    text: 'Alaric and his Visigoths, long denied land and pay by the court at Ravenna, enter Rome through the Salarian Gate. The city has not fallen to a foreign enemy in eight hundred years.',
+    source: 'Orosius, Historiae adversus paganos 7.39; Jerome, Letter 127; Augustine, De civitate Dei; Heather, The Fall of the Roman Empire (2005).',
+    choices: [
+      { id: 'pay', label: 'Have Ravenna grant Alaric his land', hint: 'The Goths settle as allies; Rome is spared.', cost: 3,
+        text: 'Ravenna gives the Goths land and a command. Rome is spared, and the western empire gains an army it badly needs.', effects: { stability: 6, cohesion: 2 } },
+      H('Three days of looting. The shock across the Mediterranean is enormous; Augustine begins The City of God in answer to it.', { stability: -6, faith: 3 }),
+    ] }),
+  E({ id: 'gp-attila', date: 451, tags: ['war'],
+    title: 'The Catalaunian Plains',
+    text: 'Attila\'s Huns and their subject peoples invade Gaul. The Roman general Aetius gathers an unlikely alliance of Romans, Visigoths, Franks and Alans.',
+    source: 'Jordanes, Getica 36–41 (after Priscus); Kelly, Attila the Hun (2008).',
+    choices: [
+      H('The battle is bloody and indecisive, but Attila withdraws. He dies two years later on his wedding night, and his empire falls apart.', { stability: -3, health: -2 }),
+    ] }),
+  E({ id: 'gp-justinian-code', date: 529, tags: ['politics', 'culture'],
+    title: 'The Body of Civil Law',
+    text: 'Emperor Justinian has a commission under Tribonian gather a thousand years of Roman laws and legal opinions, cutting out contradictions and dead rules.',
+    source: 'Codex Justinianus (529, revised 534); Digest (533); Honoré, Tribonian (1978).',
+    choices: [
+      H('The Corpus Juris Civilis is rediscovered in 11th-century Bologna and becomes the base of civil law across Europe and far beyond.', { stability: 5, knowledge: 4, flags: ['law'] }),
+    ] }),
+  E({ id: 'gp-sui-unity', date: 589, tags: ['war', 'politics'], big: true,
+    title: 'China Whole Again',
+    text: 'Yang Jian, who seized the northern throne as Emperor Wen of Sui, sends half a million men and a fleet of tall warships down the Yangtze against the Chen dynasty.',
+    source: 'Sui shu; Zizhi tongjian 176–177; Wright, The Sui Dynasty (1978).',
+    choices: [
+      H('Jiankang falls almost without a fight. For the first time in nearly three centuries, north and south China are one state.', { stability: 10, cohesion: 6, flags: ['sui'] }),
+    ] }),
+  E({ id: 'gp-tours', date: 732, tags: ['war', 'faith'],
+    title: 'Between Poitiers and Tours',
+    text: 'An Umayyad army under Abd al-Rahman al-Ghafiqi raids north from al-Andalus toward the rich abbey of Saint Martin at Tours. Charles, mayor of the Frankish palace, waits with heavy infantry.',
+    source: 'Chronicle of 754 (Mozarabic Chronicle); Continuations of Fredegar; Fouracre, The Age of Charles Martel (2000).',
+    choices: [
+      H('Abd al-Rahman is killed and the raiders withdraw by night. Charles earns the name Martel, the Hammer, and his grandson will be Charlemagne.', { stability: 4, faith: 2 }),
+    ] }),
+  E({ id: 'gp-baghdad', date: 762, tags: ['building', 'trade'],
+    title: 'The Round City',
+    text: 'Caliph al-Mansur lays out a new capital on the Tigris, a perfect circle with four gates and his palace at the centre. Astrologers choose the date.',
+    source: 'al-Tabari, Tarikh; al-Yaqubi, Kitab al-Buldan; Kennedy, When Baghdad Ruled the Muslim World (2004).',
+    choices: [
+      H('Baghdad grows into perhaps the largest city in the world, linking trade from China to Spain.', { knowledge: 4, food: 2, stability: 3, flags: ['baghdad'] }),
+    ] }),
+  E({ id: 'gp-lindisfarne', date: 793, tags: ['war', 'faith'],
+    title: 'Raiders from the Sea',
+    text: 'Ships from the north land on Lindisfarne, a holy island off England. The raiders kill monks and carry off treasure and people.',
+    source: 'Anglo-Saxon Chronicle (E), 793; Alcuin, letters to King Æthelred and Bishop Higbald.',
+    choices: [
+      H('Alcuin writes that such a voyage was thought impossible. The Viking age has begun, and for two centuries no coast is safe.', { stability: -4, faith: 2 }),
+    ] }),
+  E({ id: 'gp-heian', date: 794, tags: ['building', 'politics'],
+    title: 'The Capital of Peace',
+    text: 'Emperor Kanmu leaves Nara, where Buddhist temples meddle in politics, and builds a new grid-planned capital modelled on Tang Chang\'an: Heian-kyō.',
+    source: 'Nihon kiryaku; Shoku Nihongi; Hurst, in The Cambridge History of Japan vol. 2 (1999).',
+    choices: [
+      H('Heian-kyō, later Kyoto, stays the imperial capital for over a thousand years. Its court will produce The Tale of Genji.', { stability: 4, cohesion: 3 }),
+    ] }),
+  E({ id: 'gp-huichang', date: 845, tags: ['faith', 'politics'],
+    title: 'The Huichang Suppression',
+    text: 'Emperor Wuzong of Tang, a devoted Daoist short of revenue, orders Buddhist monasteries closed and their land, bronze and bells seized.',
+    source: 'Ennin, Nittō guhō junrei gyōki (diary of a Japanese monk who witnessed it); Jiu Tangshu, Wuzong ji; Weinstein, Buddhism under the T\'ang (1987).',
+    choices: [
+      { id: 'spare', label: 'Calm the emperor', hint: 'The monasteries are spared.', cost: 2,
+        text: 'The edict is softened. Monasteries are taxed but not destroyed.', effects: { faith: 2, cohesion: 2 } },
+      H('Over 4,600 monasteries are destroyed and 260,000 monks and nuns returned to lay life. Chinese Buddhism never regains its old wealth.', { faith: -6, food: 2 }),
+    ] }),
+  E({ id: 'gp-tang-ends', date: 907, tags: ['politics', 'collapse'], big: true,
+    title: 'The End of Tang',
+    text: 'The former salt smuggler and Huang Chao rebel Zhu Wen has killed the eunuchs and the court officials. He forces the last boy emperor of Tang to abdicate.',
+    source: 'Jiu Wudai shi; Xin Wudai shi (Ouyang Xiu); Wang Gungwu, The Structure of Power in North China during the Five Dynasties (1963).',
+    choices: [
+      H('The Tang ends after almost three centuries. Five short dynasties follow in the north and ten kingdoms in the south.', { stability: -8, cohesion: -5 }),
+    ] }),
+  E({ id: 'gp-qarqar', date: -853, tags: ['war'], req: { flags: ['assyria'] },
+    title: 'Twelve Kings at Qarqar',
+    text: 'Shalmaneser III of Assyria marches into Syria. Twelve kings, among them Hadadezer of Damascus and Ahab of Israel, join forces against him with chariots, infantry and a thousand camels.',
+    source: 'Kurkh Monolith of Shalmaneser III (British Museum); Grayson, RIMA 3 (1996).',
+    choices: [
+      H('Shalmaneser claims a crushing victory, yet he has to return again and again. The coalition holds Assyria back for a decade. It is the first mention of Arabs and of camels in war in any record.', { stability: -2, cohesion: 3 }),
+    ] }),
+  E({ id: 'gp-carthage', date: -814, tags: ['trade', 'building'],
+    title: 'The New City',
+    text: 'Exiles from Tyre, led by the princess Elissa, land on the African coast. They are told they may have as much land as an oxhide covers, so they cut the hide into thin strips.',
+    source: 'Timaeus (via Dionysius of Halicarnassus); Justin, Epitome of Pompeius Trogus 18.4–6; Lancel, Carthage (1995).',
+    choices: [
+      H('Qart-hadasht, "New City", grows into the greatest trading power of the western Mediterranean, and Rome\'s rival.', { food: 2, knowledge: 2, flags: ['carthage'] }),
+    ] }),
+  E({ id: 'gp-coins', date: -630, tags: ['trade'],
+    title: 'Stamped Lumps of Electrum',
+    text: 'In Lydia, gold and silver wash naturally mixed out of the river Pactolus. The kings at Sardis begin stamping lumps of it with a lion\'s head, so traders need not weigh it.',
+    source: 'Herodotus 1.94; Artemision deposit at Ephesus; Kroll, "The Earliest Coins", in Kraay, Archaic and Classical Greek Coins (1976).',
+    choices: [
+      H('Coins spread through the Greek world within a century. Markets, wages and taxes begin to be paid in money.', { food: 2, knowledge: 2, stability: 2, flags: ['coinage'] }),
+    ] }),
+  E({ id: 'gp-draco', date: -621, tags: ['politics'],
+    title: 'Laws Written in Blood',
+    text: 'Athenian nobles have judged disputes by unwritten custom, as it suited them. Draco is asked to write the laws down and display them on wooden tablets.',
+    source: 'Aristotle, Constitution of the Athenians 4, 7; Plutarch, Solon 17; Draco\'s homicide law re-inscribed 409/8 BCE (IG I³ 104).',
+    choices: [
+      { id: 'mild', label: 'Temper the punishments', hint: 'Written law without the cruelty.', cost: 2,
+        text: 'The laws are written down but scaled to the offence. Athenians come to trust them.', effects: { stability: 5, cohesion: 3 } },
+      H('Almost every crime carries death, even stealing a cabbage. Later Athenians say they were written in blood, not ink. Only the homicide law will survive Solon\'s reform.', { stability: 3, cohesion: -2 }),
+    ] }),
+  E({ id: 'gp-thales-eclipse', date: -585, tags: ['science', 'war', 'sky'],
+    title: 'The Eclipse at the River Halys',
+    text: 'The Lydians and Medes have fought for five years. In the sixth, as the armies clash, day turns to night. Thales of Miletus is said to have foretold it.',
+    source: 'Herodotus 1.74; eclipse of 28 May 585 BCE (retrocalculated); Graham and Hintz, "Anaximander\'s Mistake" (2007).',
+    choices: [
+      H('Both armies stop fighting and make peace, sealed by a marriage. The Halys becomes the border.', { stability: 4, knowledge: 3 }),
+    ] }),
+  E({ id: 'gp-tariq', date: 711, tags: ['war', 'faith'],
+    title: 'Tariq\'s Mountain',
+    text: 'A Berber commander, Tariq ibn Ziyad, crosses the straits from Africa with about 7,000 men and lands at the rock that will take his name: Jabal Tariq, Gibraltar.',
+    source: 'Chronicle of 754; Ibn Abd al-Hakam, Futuh Misr; Collins, The Arab Conquest of Spain 710–797 (1989).',
+    choices: [
+      H('King Roderic of the Visigoths is killed at the Guadalete. Within a few years most of Iberia is ruled from Córdoba as al-Andalus.', { stability: -4, knowledge: 3, flags: ['al-andalus'] }),
+    ] }),
+  E({ id: 'gp-jayavarman', date: 802, tags: ['politics', 'faith'],
+    title: 'The King of the World',
+    text: 'On the sacred Kulen hills, a Brahmin performs a rite proclaiming Jayavarman II chakravartin, universal ruler, so that Kambuja need never again pay homage to Java.',
+    source: 'Sdok Kak Thom inscription (1052); Coedès, The Indianized States of Southeast Asia (1968).',
+    choices: [
+      H('This rite is remembered as the founding of the Khmer empire, which will build Angkor.', { stability: 5, faith: 3, flags: ['khmer'] }),
+    ] }),
+  E({ id: 'gp-borobudur', date: 825, tags: ['faith', 'building'],
+    title: 'The Mountain of Buddhas',
+    text: 'Under the Shailendra kings of Java, builders finish a stepped stone mountain wrapped in 2,672 relief panels and topped by 72 stupas, each holding a seated Buddha.',
+    source: 'Karangtengah inscription (824); Miksic, Borobudur: Golden Tales of the Buddhas (1990).',
+    choices: [
+      H('Borobudur is abandoned centuries later and buried by ash and jungle, then uncovered in 1814. It is still the largest Buddhist monument in the world.', { faith: 4, cohesion: 3 }),
+    ] }),
+  E({ id: 'gp-cyril', date: 863, tags: ['faith', 'culture'],
+    title: 'Letters for the Slavs',
+    text: 'Prince Rastislav of Moravia asks Constantinople for teachers who can preach in Slavonic. The brothers Constantine (later Cyril) and Methodius invent an alphabet, Glagolitic, for the purpose.',
+    source: 'Vita Constantini and Vita Methodii (Pannonian Legends); Dvornik, Byzantine Missions among the Slavs (1970).',
+    choices: [
+      H('Frankish clergy drive the mission out of Moravia, but the disciples carry the script to Bulgaria, where it evolves into Cyrillic.', { knowledge: 4, faith: 3, cohesion: 3 }),
+    ] }),
+  E({ id: 'gp-alfred', date: 878, tags: ['war', 'politics'],
+    title: 'Alfred in the Marshes',
+    text: 'A Danish surprise attack at Twelfth Night drives King Alfred of Wessex into the Somerset marshes at Athelney. Most of England is in Viking hands.',
+    source: 'Anglo-Saxon Chronicle, 878; Asser, Life of King Alfred; Abels, Alfred the Great (1998).',
+    choices: [
+      H('Alfred gathers the men of three shires and beats Guthrum at Edington. Guthrum is baptised, and Wessex survives to build fortified burhs and, later, England.', { stability: 5, cohesion: 4 }),
+    ] }),
+  E({ id: 'gp-goryeo', date: 936, tags: ['war', 'politics'],
+    title: 'Three Kingdoms Become One Again',
+    text: 'Korea has split again into three. Wang Geon of Goryeo receives Silla\'s peaceful surrender, then defeats Later Baekje at the Iliricheon.',
+    source: 'Goryeosa; Samguk sagi; Seth, A History of Korea (2010).',
+    choices: [
+      H('Goryeo rules a united Korea for four and a half centuries and gives the country its western name.', { stability: 6, cohesion: 5, flags: ['goryeo'] }),
+    ] }),
+  E({ id: 'gp-cairo', date: 969, tags: ['building', 'faith'],
+    title: 'The Victorious City',
+    text: 'The Fatimid general Jawhar takes Egypt for the Shia caliph al-Muizz and lays out a walled palace city beside Fustat: al-Qahira, Cairo.',
+    source: 'al-Maqrizi, Khitat; Bloom, Arts of the City Victorious (2007).',
+    choices: [
+      H('Two years later the al-Azhar mosque is founded; its school still teaches today. Cairo becomes the greatest city of the Islamic world.', { knowledge: 4, faith: 3, stability: 3 }),
+    ] }),
+  E({ id: 'gp-vinland', date: 1000, tags: ['discovery'],
+    title: 'Vinland',
+    text: 'Leif Eriksson, son of the settler of Greenland, sails west to lands a trader once glimpsed and never visited: stony Helluland, wooded Markland, and a place with wild grapes he calls Vinland.',
+    source: 'Grœnlendinga saga; Eiríks saga rauða; L\'Anse aux Meadows excavations; tree rings dating felling to 1021 (Kuitems et al., Nature 2021).',
+    choices: [
+      { id: 'stay', label: 'Help the settlers make peace and stay', hint: 'A lasting Norse foothold in America.', cost: 3,
+        text: 'The settlers trade instead of fighting with the people they call Skrælings, and a small colony survives.', effects: { knowledge: 4, food: 2, flags: ['vinland'] } },
+      H('A few settlement attempts follow, but quarrels with the local people end them within years. Only a camp at L\'Anse aux Meadows remains to be found in 1960.', { knowledge: 1 }),
+    ] }),
+];
+
+return { earthGaps };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
 
 
 
@@ -4188,7 +4483,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
@@ -5952,7 +6247,7 @@ function createMinds(opts = {}, restore = null) {
     npc.said ||= [];
     let text = compose(npc, topic, stimulus);
     // Never say the exact same thing twice in a row of recent thoughts.
-    for (let k = 0; k < 8 && npc.said.includes(text); k++) text = compose(npc, k < 4 ? topic : chooseTopic(npc, stimulus), stimulus);
+    for (let k = 0; k < 12 && npc.said.includes(text); k++) text = compose(npc, k < 4 || stimulus ? topic : chooseTopic(npc, null), stimulus);
     npc.said = [text, ...npc.said].slice(0, 16);
     npc.recent = [topic, ...npc.recent].slice(0, 3);
     npc.lastThought = text;
