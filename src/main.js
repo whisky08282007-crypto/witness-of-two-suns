@@ -36,7 +36,14 @@
   }
   function openEvent(ev) {
     const c = G.civ; G.view = { type: 'event', id: ev.id };
-    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2><div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div><p>${ev.text(c)}</p>${choiceHTML(H.choicesFor(c, ev))}`);
+    const fig = ev.figure && W2S.historyEngine?.FIGURES?.[ev.figure.id];
+    if (fig) { c.met = c.met || []; if (!c.met.includes(fig.id)) c.met.push(fig.id); }
+    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2>${ev.echo ? `<div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div>` : ''}<p>${ev.text(c)}</p>${fig ? figureHTML(fig) : ''}${choiceHTML(H.choicesFor(c, ev))}`);
+  }
+  // A historical figure's profile: traits decide how they react when the witness meddles.
+  function figureHTML(f) {
+    const tr = Object.entries(f.traits).map(([k, v]) => `<div class="tr"><span>${esc(k)}</span><i><u style="width:${Math.round(v * 100)}%"></u></i></div>`).join('');
+    return `<details class="fig"><summary>${esc(f.name)}, ${esc(f.title)} <small>${esc(f.lived)}</small></summary><div class="traits">${tr}</div>${f.agenda.length ? `<p class="hint">Left alone they will: ${esc(f.agenda.join('; '))}.</p>` : ''}${f.levers.length ? `<p class="hint">What could turn them: ${esc(f.levers.join('; '))}.</p>` : ''}</details>`;
   }
   function choose(i) {
     const ev = H.findEvent(G.view.id), r = H.choose(G.civ, ev, i, G.inf);
@@ -174,7 +181,10 @@
   function renderItems() {
     const HE = W2S.historyEngine; if (!HE || !HE.ITEMS || !H.engineOf) { $('items').hidden = true; return; }
     const ei = H.engineOf(G.civ).getState().era.index, list = Object.values(HE.ITEMS).filter(i => i.era <= ei && i.era >= ei - 1);
-    const key = ei + ':' + G.civ.n; if (key === lastItems) return; lastItems = key;
+    const key = ei + ':' + G.civ.n + ':' + (G.civ.met || []).length; if (key === lastItems) return; lastItems = key;
+    const met = (G.civ.met || []).filter(id => HE.FIGURES?.[id]);
+    $('figs').hidden = !met.length;
+    $('figlist').innerHTML = met.map(id => `<button class="chip" data-obj="figure:${esc(id)}">${esc(HE.FIGURES[id].name)}</button>`).join('');
     $('itemlist').innerHTML = list.map(i => `<button class="chip" data-obj="item:${esc(i.id)}">${esc(i.name)}</button>`).join('');
   }
   function renderArchive() {
@@ -280,6 +290,10 @@
         const msg = `You ${v.replace('-', ' ')} the ${it.name.toLowerCase()} before them. They find it ${r.perceived}.${r.learned.length ? ` They learn: ${r.learned.join(', ')}.` : ''}`;
         insp.note = msg; G.civ.acts.push(`${it.name}: ${v}`); log(esc(msg), 'act');
       } })) });
+    if (HE && HE.FIGURES) OB.register({
+      id: 'figure:*', kind: 'Historical figure', name: (g, id) => HE.FIGURES[id] ? `${HE.FIGURES[id].name}` : null,
+      info: (g, id) => { const f = HE.FIGURES[id]; return [['Title', f.title], ['Region', f.region], ['Lived (Earth)', f.lived], ...Object.entries(f.traits).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), `${Math.round(v * 100)}%`]), ['Agenda', f.agenda.join('; ') || '–'], ['Could be turned by', f.levers.join('; ') || 'nothing known']]; },
+      actions: () => [] });
     OB.register({
       id: 'entry:*', kind: 'Chronicle entry', name: (g, i) => G.civ.log[+i] ? `Year ${Math.round(G.civ.log[+i].y).toLocaleString()}` : null,
       info: (g, i) => [['Recorded', G.civ.log[+i].text.replace(/<[^>]+>/g, '')]],

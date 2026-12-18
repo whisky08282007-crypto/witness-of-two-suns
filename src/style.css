@@ -102,3 +102,12 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .items h3{font:600 15px var(--ui);color:var(--mute);margin:0 0 8px}
 #itemlist{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:36px;padding:0 12px;font-size:14px;border-radius:18px;background:#2a1f36}
+#figlist{display:flex;flex-wrap:wrap;gap:6px}
+#figs[hidden]{display:none}
+.fig{background:#2a1f36;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 8px;font-size:15px}
+.fig summary{cursor:pointer;font-weight:600}
+.fig summary small{color:var(--mute);font-weight:400;margin-left:6px}
+.traits{display:grid;gap:4px;margin:10px 0}
+.tr{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.tr i{height:6px;border-radius:3px;background:#140d1c;overflow:hidden}
+.tr u{display:block;height:100%;background:var(--gold)}
