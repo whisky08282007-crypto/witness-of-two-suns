@@ -78,3 +78,24 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .box .hint{font:15px/1.5 var(--ui);color:var(--mute)}
 #relic{color:var(--gold);font-size:14px;font-weight:600;margin-top:4px}
 #relic:empty{display:none}
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv3[hidden],#cv[hidden]{display:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;padding:2px 8px;font:600 13px var(--ui);background:#140d1caa;border:1px solid transparent;border-radius:6px;color:var(--ink)}
+.lbl:hover{border-color:var(--sea)}
+#insp{position:absolute;top:12px;left:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 90px);overflow-y:auto;background:#1e1528f0;border:1px solid var(--line);border-radius:14px;padding:14px;z-index:2;font-size:14px}
+#insp[hidden]{display:none}
+#insp .ih{display:flex;justify-content:space-between;gap:10px;align-items:start}
+#insp .ih small{display:block;color:var(--mute);font-size:13px}
+#insp .ih b{font:700 22px/1.1 var(--story)}
+#insp .ih button{min-height:36px;min-width:36px;padding:0;font-size:20px}
+#insp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0}
+#insp dt{color:var(--mute)}#insp dd{margin:0}
+.inote{border-left:3px solid var(--gold);padding-left:10px;margin:0 0 10px;font:15px/1.45 var(--story)}
+.iacts{display:flex;flex-wrap:wrap;gap:6px}
+.iacts button{font-size:14px;min-height:40px}
+.iacts small{color:var(--sea);font-weight:400}
+[data-obj]{cursor:pointer}
+.stat:hover span,#log li:hover em{color:var(--sea)}
+.card:hover{border-color:var(--sea)}
+#cname:hover{color:var(--sea)}

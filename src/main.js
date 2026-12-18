@@ -2,7 +2,8 @@
 // Glues W2S.physics (sky), W2S.history (people), W2S.relics (carried items) and W2S.render (pictures).
 (function (W2S) {
   const { SUN, makeSystem, advance, flux, dist } = W2S.physics;
-  const H = W2S.history, RL = W2S.relics, RD = W2S.render;
+  const H = W2S.history, RL = W2S.relics, RD = W2S.render, R3 = W2S.render3d, OB = W2S.objects;
+  let use3d = false, insp = null;
   const { esc, eraOf, fmtY, earthYear } = H;
   const $ = id => document.getElementById(id);
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -16,7 +17,7 @@
   }
   function newWorld() {
     G.S = makeSystem(); G.civ = H.makeCiv(G.civ.n + 1); G.inf = Math.min(MAXINF, G.inf + 2); G.view = null;
-    RD.reset();
+    RD.reset(); if (use3d) R3.reset(); insp = null; $('insp').hidden = true;
     log(`Ages pass. On a world of two suns, the ${G.civ.name} begin to farm.`, '');
     if (G.carry) {
       const r = RL.get(G.carry), found = RL.apply(G.civ, G.carry);
@@ -132,7 +133,7 @@
   /* ---------------- Side panel ---------------- */
   const fmtPop = m => m >= 1000 ? `${(m / 1000).toFixed(2)} billion` : m >= 1 ? `${m.toFixed(m < 10 ? 1 : 0)} million` : `${Math.round(m * 1000)} thousand`;
   const STATS = [['Population', 'pop', '#ffcf6e'], ['Knowledge', 'K', '#5fe0c8'], ['Stability', 'stab', '#c9a7ff'], ['Resilience', 'res', '#ff8f73']];
-  $('stats').innerHTML = STATS.map(s => `<div class="stat"><span>${s[0]}</span><i><u id="b-${s[1]}" style="background:${s[2]}"></u></i><b id="v-${s[1]}"></b></div>`).join('');
+  $('stats').innerHTML = STATS.map(s => `<div class="stat" data-obj="stat:${s[1]}" role="button" tabindex="0"><span>${s[0]}</span><i><u id="b-${s[1]}" style="background:${s[2]}"></u></i><b id="v-${s[1]}"></b></div>`).join('');
   let lastLog = null, lastArch = -1;
   function render() {
     const c = G.civ, S = G.S, f = flux(S), [cl] = RD.climate(f);
@@ -140,7 +141,7 @@
     $('cera').textContent = `${eraOf(c.K)} · civilization ${c.n}`;
     const diff = Math.round(earthYear(c.K) + 10500 - c.year);
     $('cyear').textContent = `Year ${Math.round(c.year).toLocaleString()} of their reckoning. Earth reached this point in ${fmtY(earthYear(c.K))}; they are ${Math.abs(diff) < 30 ? 'keeping pace with Earth' : `${Math.abs(diff).toLocaleString()} years ${diff > 0 ? 'ahead of' : 'behind'} Earth`}.`;
-    $('relic').textContent = c.relic ? `Carrying: ${RL.get(c.relic).name.toLowerCase()}` : '';
+    $('relic').textContent = c.relic ? `Carrying: ${RL.get(c.relic).name.toLowerCase()}` : ''; $('relic').dataset.obj = c.relic ? 'relic:' + c.relic : '';
     $('skycap').textContent = `Sky over the ${c.name}: ${cl.toLowerCase()}, sunlight ${f.toFixed(2)}× normal`;
     $('b-pop').style.width = `${clamp(Math.log10(c.pop * 1e6) / Math.log10(8004e6) * 100, 0, 100)}%`; $('v-pop').textContent = fmtPop(c.pop);
     $('b-K').style.width = `${c.K}%`; $('v-K').textContent = c.K.toFixed(0);
@@ -154,28 +155,133 @@
     $('dang').style.width = `${danger * 100}%`; $('dang').style.background = danger > .45 ? 'var(--ember)' : 'var(--sea)';
     $('pause').textContent = G.paused ? 'Resume' : 'Pause'; $('pause').classList.toggle('on', G.paused);
     document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
-    $('follow').classList.toggle('on', G.follow);
+    const cm = G.cam || 'system';
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === cm));
+    renderInspector();
     if (c.log[0] !== lastLog) {
       lastLog = c.log[0];
-      $('log').innerHTML = c.log.map(e => `<li class="${e.cls || ''}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
+      $('log').innerHTML = c.log.map((e, k) => `<li class="${e.cls || ''}" data-obj="entry:${k}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
     }
     if (G.archive.length !== lastArch) renderArchive();
   }
   function renderArchive() {
     lastArch = G.archive.length;
-    $('arch').innerHTML = G.archive.map(r => `<article class="card ${r.left ? 'left' : ''}"><div class="n">Civilization ${r.n} · ${esc(r.sys)}</div><h4>The ${esc(r.name)}</h4><p class="end">${esc(r.cause)}</p><dl><dt>Lasted</dt><dd>${r.years.toLocaleString()} years</dd><dt>Reached</dt><dd>${esc(r.era)} (Earth ≈ ${esc(r.earth)})</dd><dt>Peak</dt><dd>${fmtPop(r.peak)}</dd></dl>${r.acts.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<ul><li>You only watched.</li></ul>'}</article>`).join('') || '<p class="empty">No civilization has ended yet. The first one is still alive.</p>';
+    $('arch').innerHTML = G.archive.map(r => `<article class="card ${r.left ? 'left' : ''}" data-obj="record:${r.n}" role="button" tabindex="0"><div class="n">Civilization ${r.n} · ${esc(r.sys)}</div><h4>The ${esc(r.name)}</h4><p class="end">${esc(r.cause)}</p><dl><dt>Lasted</dt><dd>${r.years.toLocaleString()} years</dd><dt>Reached</dt><dd>${esc(r.era)} (Earth ≈ ${esc(r.earth)})</dd><dt>Peak</dt><dd>${fmtPop(r.peak)}</dd></dl>${r.acts.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<ul><li>You only watched.</li></ul>'}</article>`).join('') || '<p class="empty">No civilization has ended yet. The first one is still alive.</p>';
   }
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 3200); }
 
   /* ---------------- Controls ---------------- */
   $('pause').addEventListener('click', () => { G.paused = !G.paused; render(); });
   document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.sp; G.paused = false; render(); }));
-  $('follow').addEventListener('click', () => { G.follow = !G.follow; RD.cam.s = 0; render(); });
+  function setView(m) {
+    G.cam = m; G.follow = m !== 'system'; RD.cam.s = 0;
+    if (use3d) { R3.view.mode = m === 'surface' && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; }
+    render();
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   const nudge = (eff, msg) => () => { if (G.inf < NUDGE || G.view) return; G.inf -= NUDGE; H.fx(G.civ, eff); G.civ.acts.push(msg); log(esc(msg) + '.', 'act'); render(); };
   $('n-k').addEventListener('click', nudge({ K: 1.5 }, 'Inspired a dreamer'));
   $('n-s').addEventListener('click', nudge({ stab: 15 }, 'Calmed an angry crowd'));
   $('n-r').addEventListener('click', nudge({ res: 12 }, 'Taught them to shelter from the sky'));
   addEventListener('keydown', e => { if (e.code === 'Space' && !G.view && e.target === document.body) { e.preventDefault(); G.paused = !G.paused; render(); } });
+
+  /* ---------------- Interactive objects ---------------- */
+  const f2 = v => (+v).toFixed(2);
+  const yrsPerUnit = () => Math.max(0.3, (earthYear(Math.min(100, G.civ.K + 1)) - earthYear(G.civ.K)) * 0.17);
+  function forecastText(i) {
+    const f = W2S.physics.predict(G.S, 80, 400), c = f.close[i], yrs = Math.round(c.t * yrsPerUnit());
+    const end = f.end ? ` Warning: the simulation ends the world in about ${Math.round(f.at * yrsPerUnit()).toLocaleString()} years (${f.end.replace(/\d$/, '')}).` : '';
+    return `Closest pass in the next ${Math.round(80 * yrsPerUnit()).toLocaleString()} years: ${f2(c.d)}× the danger line, in about ${yrs.toLocaleString()} years.${end}`;
+  }
+  function registerObjects() {
+    const S = () => G.S, ph = W2S.physics;
+    for (let i = 0; i < 2; i++) OB.register({
+      id: 'sun:' + i, kind: 'Star', name: () => i ? 'Ember sun' : 'Gold sun',
+      info: () => { const s = S().b[i], p = S().b[2], m = s.m, L = i ? S().LB : 1;
+        return [['Mass', `${f2(m)} gold-sun masses`], ['Luminosity', `${f2(L)}× the gold sun`], ['Surface', `${Math.round(5800 * Math.pow(m, 0.5)).toLocaleString()} K`], ['Distance to planet', p.gone ? '–' : `${f2(ph.dist(s, p))} (${f2(ph.dist(s, p) / s.strip)}× the danger line)`], ['Relative speed', p.gone ? '–' : f2(Math.hypot(s.vx - p.vx, s.vy - p.vy, s.vz - p.vz))], ['Atmosphere loss zone', `within ${f2(s.strip)}`]]; },
+      actions: () => [
+        { id: 'focus', label: 'Focus camera', run: () => setView('sun' + i) },
+        { id: 'shell', label: use3d && R3.view.danger ? 'Hide danger shells' : 'Show danger shells', disabled: !use3d, run: () => { R3.view.danger = !R3.view.danger; } },
+        { id: 'forecast', label: 'Forecast the next close pass', run: () => { insp.note = forecastText(i); } },
+      ] });
+    OB.register({
+      id: 'planet', kind: 'Planet', name: () => G.S.b[2].gone ? null : `${G.civ.name}'s world`,
+      info: () => { const s = S(), p = s.b[2], v = Math.hypot(p.vx, p.vy, p.vz), tc = ph.tempC(s);
+        const t0 = s.b[0].m / ph.dist(p, s.b[0]) ** 3, t1 = s.b[1].m / ph.dist(p, s.b[1]) ** 3;
+        const bound = i => { const q = s.b[i], dv2 = (p.vx - q.vx) ** 2 + (p.vy - q.vy) ** 2 + (p.vz - q.vz) ** 2; return dv2 / 2 - q.m / ph.dist(p, q) < 0; };
+        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
+      actions: () => [
+        { id: 'follow', label: 'Follow the planet', run: () => setView('planet') },
+        { id: 'surface', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'orbit', label: use3d && R3.view.forecast ? 'Hide predicted orbit' : 'Show predicted orbit', disabled: !use3d, run: () => { R3.view.forecast = !R3.view.forecast; } },
+        { id: 'atm', label: 'Inspect the atmosphere', run: () => openInspector('atmosphere') },
+        { id: 'civ', label: 'Inspect the civilization', run: () => openInspector('civ') },
+      ] });
+    OB.register({
+      id: 'atmosphere', kind: 'Atmosphere', name: () => G.S.b[2].gone ? null : `Sky of ${G.civ.name}'s world`,
+      info: () => { const s = S(); return [['Remaining', `${Math.round(s.atm * 100)}% of original mass`], ['Surface pressure', `${f2(s.atm)} bar`], ['Loss rate', `${(s.loss * 100).toFixed(2)}% per time unit`], ['Greenhouse warming', `${Math.round(33 * s.atm)} °C`], ['Lost below', '25%: the civilization cannot survive']]; },
+      actions: () => [
+        { id: 'why', label: 'How does a sun strip it?', run: () => { insp.note = 'Close to a sun, intense radiation and stellar wind heat the upper air until it escapes faster than volcanoes can replace it. The rate here grows with (danger radius / distance) to the sixth power, plus thermal escape when sunlight passes 4× normal.'; } },
+        { id: 'view', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+      ] });
+    OB.register({
+      id: 'civ', kind: 'Civilization', name: () => `The ${G.civ.name}`,
+      info: () => { const c = G.civ; return [['Era', eraOf(c.K)], ['Year', Math.round(c.year).toLocaleString()], ['Population', fmtPop(c.pop)], ['Knowledge', c.K.toFixed(1)], ['Stability', c.stab.toFixed(0)], ['Resilience', c.res.toFixed(0)], ['Interventions', String(c.acts.length)], ['Relic', c.relic ? RL.get(c.relic).name : 'none']]; },
+      actions: () => [
+        { id: 'inspire', label: 'Inspire a dreamer', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-k').click() },
+        { id: 'calm', label: 'Calm an angry crowd', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-s').click() },
+        { id: 'shelter', label: 'Teach them to shelter', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-r').click() },
+        { id: 'chron', label: 'Read the chronicle', run: () => $('log').scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+      ] });
+    const STATX = { pop: 'Grows toward what their knowledge can feed; falls when the climate turns hostile.', K: 'Rises faster when stable and the climate is mild. Each threshold triggers a turning point from Earth history.', stab: 'Drifts back to 55. Climate stress and wars drag it down; below 8 the realm can collapse.', res: 'How well they survive a hostile sky. Grows with knowledge, shelters and astronomy.' };
+    OB.register({
+      id: 'stat:*', kind: 'Statistic', name: (g, k) => STATS.find(s => s[1] === k)?.[0],
+      info: (g, k) => [['Now', k === 'pop' ? fmtPop(G.civ.pop) : (+G.civ[k]).toFixed(1)], ['What drives it', STATX[k]]],
+      actions: (g, k) => k === 'pop' || k === 'K' ? [{ id: 'n', label: 'Inspire a dreamer', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-k').click() }] : k === 'stab' ? [{ id: 'n', label: 'Calm an angry crowd', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-s').click() }] : [{ id: 'n', label: 'Teach them to shelter', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-r').click() }] });
+    OB.register({
+      id: 'relic:*', kind: 'Relic', name: (g, id) => RL.get(id)?.name,
+      info: (g, id) => { const r = RL.get(id); return [['What it is', r.text], ['Needs a civilization at', `${eraOf(r.minK).toLowerCase()} or later`], ['When found', r.found]]; },
+      actions: () => [] });
+    OB.register({
+      id: 'record:*', kind: 'Archived civilization', name: (g, n) => { const r = G.archive.find(a => a.n === +n); return r ? `The ${r.name}` : null; },
+      info: (g, n) => { const r = G.archive.find(a => a.n === +n); return [['Ended', r.cause], ['Lasted', `${r.years.toLocaleString()} years`], ['Reached', `${r.era} (Earth ≈ ${r.earth})`], ['Peak', fmtPop(r.peak)], ['System', r.sys], ['Relic they found', r.relic ? RL.get(r.relic).name : 'none'], ['Your interventions', r.acts.length ? r.acts.join('; ') : 'none']]; },
+      actions: (g, n) => [{ id: 'cmp', label: 'Compare with the living civilization', run: () => { const r = G.archive.find(a => a.n === +n), c = G.civ; insp.note = `The ${c.name} are at year ${Math.round(c.year).toLocaleString()} in the ${eraOf(c.K).toLowerCase()}. The ${r.name} lasted ${r.years.toLocaleString()} years and reached the ${r.era.toLowerCase()}.`; } }] });
+    OB.register({
+      id: 'entry:*', kind: 'Chronicle entry', name: (g, i) => G.civ.log[+i] ? `Year ${Math.round(G.civ.log[+i].y).toLocaleString()}` : null,
+      info: (g, i) => [['Recorded', G.civ.log[+i].text.replace(/<[^>]+>/g, '')]],
+      actions: () => [] });
+  }
+  function openInspector(id) { if (!id) { insp = null; $('insp').hidden = true; return; } insp = { id, note: '' }; renderInspector(true); }
+  let lastInsp = '';
+  function renderInspector(force) {
+    const el = $('insp');
+    if (!insp) { el.hidden = true; return; }
+    const o = OB.inspect(insp.id, G);
+    if (!o) { insp = null; el.hidden = true; return; }
+    const html = `<div class="ih"><div><small>${esc(o.kind)}</small><b>${esc(o.name)}</b></div><button id="ix" aria-label="Close">×</button></div><dl>${o.info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${insp.note ? `<p class="inote">${esc(insp.note)}</p>` : ''}<div class="iacts">${o.actions.map(a => `<button data-act="${esc(a.id)}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}${a.cost ? ` <small>${a.cost} influence</small>` : ''}</button>`).join('')}</div>`;
+    if (html !== lastInsp || force) { lastInsp = html; el.innerHTML = html; }
+    el.hidden = false;
+  }
+  $('insp').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'ix') { insp = null; $('insp').hidden = true; return; }
+    if (b.dataset.act) { insp.note = ''; OB.act(insp.id, b.dataset.act, G); renderInspector(true); render(); }
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-obj]'); if (!t || t.closest('#insp')) return;
+    openInspector(t.dataset.obj);
+  });
+  const LBL = [['sun:0', 'Gold sun'], ['sun:1', 'Ember sun'], ['planet', '']];
+  $('labels').innerHTML = LBL.map(([id, n]) => `<button class="lbl" data-obj="${id}">${n}</button>`).join('');
+  function placeLabels() {
+    const els = $('labels').children;
+    LBL.forEach(([id], i) => {
+      const q = G.S.b[i], s = !(i === 2 && q.gone) && R3.view.mode !== 'surface' ? R3.screen(q) : null, el = els[i];
+      if (!s) { el.style.display = 'none'; return; }
+      el.style.display = ''; el.style.transform = `translate(${Math.round(s.x + Math.max(6, s.rad) + 6)}px,${Math.round(s.y - 10)}px)`;
+      if (i === 2) el.textContent = G.civ.name;
+    });
+  }
 
   /* ---------------- Save / restore ---------------- */
   const KEY = 'w2s-save';
@@ -185,6 +291,11 @@
     if (!G) { try { G = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { G = null; } }
     if (!G || !G.S || !G.civ) newGame();
     window.__w2s = { get G() { return G; } }; // for tests and console tinkering
+    use3d = !!(R3 && R3.init($('cv3')));
+    $('cv').hidden = use3d; $('cv3').hidden = !use3d; $('labels').hidden = !use3d;
+    if (use3d) { R3.onPick = id => openInspector(id); R3.view.mode = G.cam || 'system'; }
+    else $('cv').addEventListener('click', () => openInspector('planet'));
+    registerObjects();
     const v = G.view; G.view = null;
     if (G.intro) intro();
     else if (v && v.type === 'event') { const ev = H.findEvent(v.id); ev && openEvent(ev); }
@@ -193,7 +304,9 @@
     let last = performance.now(), acc = 0;
     function frame(now) {
       const real = Math.min(0.05, (now - last) / 1000); last = now;
-      tick(real); RD.draw($('cv'), G); RD.drawSky($('sky'), G);
+      tick(real);
+      if (use3d) { R3.draw(G, real); placeLabels(); } else RD.draw($('cv'), G);
+      RD.drawSky($('sky'), G);
       acc += real; if (acc > 0.15) { acc = 0; render(); }
       requestAnimationFrame(frame);
     }

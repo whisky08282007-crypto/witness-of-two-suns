@@ -89,26 +89,50 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .box .hint{font:15px/1.5 var(--ui);color:var(--mute)}
 #relic{color:var(--gold);font-size:14px;font-weight:600;margin-top:4px}
 #relic:empty{display:none}
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv3[hidden],#cv[hidden]{display:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;padding:2px 8px;font:600 13px var(--ui);background:#140d1caa;border:1px solid transparent;border-radius:6px;color:var(--ink)}
+.lbl:hover{border-color:var(--sea)}
+#insp{position:absolute;top:12px;left:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 90px);overflow-y:auto;background:#1e1528f0;border:1px solid var(--line);border-radius:14px;padding:14px;z-index:2;font-size:14px}
+#insp[hidden]{display:none}
+#insp .ih{display:flex;justify-content:space-between;gap:10px;align-items:start}
+#insp .ih small{display:block;color:var(--mute);font-size:13px}
+#insp .ih b{font:700 22px/1.1 var(--story)}
+#insp .ih button{min-height:36px;min-width:36px;padding:0;font-size:20px}
+#insp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0}
+#insp dt{color:var(--mute)}#insp dd{margin:0}
+.inote{border-left:3px solid var(--gold);padding-left:10px;margin:0 0 10px;font:15px/1.45 var(--story)}
+.iacts{display:flex;flex-wrap:wrap;gap:6px}
+.iacts button{font-size:14px;min-height:40px}
+.iacts small{color:var(--sea);font-weight:400}
+[data-obj]{cursor:pointer}
+.stat:hover span,#log li:hover em{color:var(--sea)}
+.card:hover{border-color:var(--sea)}
+#cname:hover{color:var(--sea)}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Witness of Two Suns</h1>
-    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them.</p>
+    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them. Drag to turn the view, scroll to zoom, click anything to inspect it.</p>
   </div>
   <div class="ctrl" id="ctrl">
     <button id="pause" aria-label="Pause or resume">Pause</button>
     <span>Speed</span>
     <button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
     <span>View</span>
-    <button id="follow">Follow planet</button>
+    <button data-view="system">System</button><button data-view="planet">Planet</button><button data-view="surface">Low orbit</button>
   </div>
 </header>
 
 <main class="game">
   <section class="stage" id="stage">
     <canvas id="cv"></canvas>
+    <canvas id="cv3" hidden></canvas>
+    <div id="labels" hidden></div>
+    <aside id="insp" hidden aria-live="polite"></aside>
     <div id="toast"></div>
     <div class="hud">
       <div><b id="sysname">System</b><br><span id="sysdesc"></span></div>
@@ -118,7 +142,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 
   <aside class="side">
     <div class="civ">
-      <h2 id="cname">–</h2>
+      <h2 id="cname" data-obj="civ" role="button" tabindex="0">–</h2>
       <div class="era" id="cera">–</div>
       <div class="yr" id="cyear">–</div>
       <div id="relic"></div>
@@ -152,6 +176,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 
 <div id="modal" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 /* src/physics.js */
 // physics.js — the three-body system: two suns and one planet under Newtonian gravity.
@@ -642,12 +667,314 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 })(window.W2S = window.W2S || {});
 </script>
 <script>
+/* src/render3d.js */
+// render3d.js — the 3D view (Three.js r160, loaded as the global THREE). Procedural only: shaders, noise, sprites.
+// Draws suns, the planet lit by both suns, its atmosphere, trails, danger shells, a forecast line and
+// atmosphere-stripping particles. Reads game state; never changes G. Exposes W2S.render3d.
+// Sim -> Three axes: x -> x, y -> -z, z -> y (the suns' orbital plane is horizontal).
+(function (W2S) {
+  if (!window.THREE) return;
+  const T = window.THREE, P = W2S.physics;
+  const PR = 0.035;            // planet display radius (exaggerated ~30x so it is visible)
+  const V = (q, out = new T.Vector3()) => out.set(q.x, q.z, -q.y);
+  const SUNHEX = [new T.Color(1.0, 0.84, 0.55), new T.Color(1.0, 0.45, 0.3)];
+
+  const NOISE = `
+    float hash(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+    float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}`;
+  const VERT = `
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){ vObjN=normal; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz;
+      gl_Position=projectionMatrix*viewMatrix*w; }`;
+
+  // Planet: continents, oceans that boil off, ice caps that follow temperature, clouds that need air,
+  // two-sun lighting, and city lights on the night side that grow with knowledge.
+  const PLANET_FRAG = NOISE + `
+    uniform vec3 uS0,uS1,uC0,uC1; uniform float uP0,uP1,uAtm,uTemp,uLights,uSeed,uTime;
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){
+      vec3 n=normalize(vObjN), N=normalize(vN);
+      float h=fbm(n*2.2+uSeed);
+      float ocean=clamp(1.-(uTemp-45.)/60.,0.,1.)*smoothstep(.15,.5,uAtm);
+      float sea=.5*ocean+.02;
+      float land=step(sea,h);
+      float hot=clamp((uTemp-25.)/40.,0.,1.);
+      vec3 green=mix(vec3(.16,.33,.14),vec3(.42,.4,.22),clamp((h-sea)*4.,0.,1.));
+      vec3 desert=vec3(.62,.48,.3), scorched=vec3(.35,.18,.12);
+      vec3 lc=mix(green,desert,hot); lc=mix(lc,scorched,clamp((uTemp-70.)/60.,0.,1.));
+      vec3 oc=mix(vec3(.02,.09,.24),vec3(.05,.2,.32),clamp((h-sea+.15)*5.,0.,1.));
+      vec3 alb=mix(oc,lc,land);
+      float iceLine=.92-(15.-uTemp)*.02;
+      float ice=smoothstep(iceLine-.03,iceLine+.03,abs(n.y)+(fbm(n*6.+uSeed)-.5)*.25);
+      alb=mix(alb,vec3(.9,.93,.97),ice);
+      float cl=smoothstep(.55,.78,fbm(n*3.+vec3(uTime*.03,0.,uSeed)))*smoothstep(.1,.7,uAtm);
+      vec3 L0=normalize(uS0-vW), L1=normalize(uS1-vW);
+      vec3 light=uC0*uP0*max(0.,dot(N,L0))+uC1*uP1*max(0.,dot(N,L1));
+      vec3 col=mix(alb,vec3(1.),cl*.85)*light;
+      float day=clamp(length(light)*2.,0.,1.);
+      float city=step(.66,noise(n*48.+uSeed))*land*(1.-ice)*(1.-cl*.7)*uLights*(1.-day);
+      col+=vec3(1.,.68,.3)*city*.9;
+      gl_FragColor=vec4(1.-exp(-col*1.3),1.);
+    }`;
+  // Atmosphere: rim scattering per sun, blue on the day side and orange at the terminator; thins with uAtm.
+  const ATM_FRAG = `
+    uniform vec3 uS0,uS1,uC0,uC1; uniform float uP0,uP1,uAtm;
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){
+      vec3 N=normalize(vN), Vd=normalize(cameraPosition-vW);
+      float rim=pow(1.-max(0.,dot(N,Vd)),2.5);
+      vec3 col=vec3(0.);
+      for(int i=0;i<2;i++){
+        vec3 S=i==0?uS0:uS1; vec3 C=i==0?uC0:uC1; float Pw=i==0?uP0:uP1;
+        float mu=dot(N,normalize(S-vW));
+        vec3 tint=mix(vec3(1.,.45,.2),vec3(.35,.6,1.),smoothstep(-.1,.5,mu));
+        col+=tint*C*min(Pw,3.)*smoothstep(-.35,.4,mu);
+      }
+      gl_FragColor=vec4(col*rim*1.6*uAtm,rim*uAtm);
+    }`;
+  const SUN_FRAG = NOISE + `
+    uniform vec3 uC; uniform float uTime;
+    varying vec3 vObjN; varying vec3 vN; varying vec3 vW;
+    void main(){
+      vec3 N=normalize(vN), Vd=normalize(cameraPosition-vW);
+      float g=fbm(normalize(vObjN)*9.+vec3(uTime*.25));
+      float limb=pow(max(dot(N,Vd),0.),.45);
+      vec3 c=uC*(.75+.5*g)*(.45+.75*limb)*1.5;
+      gl_FragColor=vec4(1.-exp(-c*1.6),1.);
+    }`;
+
+  function glowTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.15, 'rgba(255,255,255,.55)'); g.addColorStop(.45, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    return new T.CanvasTexture(c);
+  }
+
+  let R, scene, camera, ready = false, sunM = [], glow = [], halo = [], shell = [], planet, atmo, marker, trailL = [], trailP = [[], [], []],
+    fLine, fPts = null, fT = 0, parts, pPos, pVel, pLife, pN = 400, pI = 0, lastT = -1, uniP, uniA;
+  const view = { mode: 'system', theta: 0.9, phi: 1.0, zoom: 1, tgt: new T.Vector3(), dist: 6, danger: true, forecast: false };
+
+  function init(canvas) {
+    try { R = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { return false; }
+    R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    scene = new T.Scene(); scene.background = new T.Color(0x07040c);
+    camera = new T.PerspectiveCamera(50, 1, 0.001, 2000);
+    // stars
+    const sp = new Float32Array(3000 * 3);
+    for (let i = 0; i < 3000; i++) { const v = new T.Vector3().randomDirection().multiplyScalar(600); sp.set([v.x, v.y, v.z], i * 3); }
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
+    scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xe8dcff, size: 1.4, sizeAttenuation: false })));
+    const sph = new T.SphereGeometry(1, 64, 32), tex = glowTex();
+    for (let i = 0; i < 2; i++) {
+      const m = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: SUN_FRAG, uniforms: { uC: { value: SUNHEX[i] }, uTime: { value: 0 } } }));
+      scene.add(m); sunM.push(m);
+      const g = new T.Sprite(new T.SpriteMaterial({ map: tex, color: SUNHEX[i], blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+      scene.add(g); glow.push(g);
+      const h = new T.Sprite(new T.SpriteMaterial({ map: tex, color: SUNHEX[i], blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: .35 }));
+      scene.add(h); halo.push(h);
+      const s = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.MeshBasicMaterial({ color: 0xff6a4d, transparent: true, opacity: .03, depthWrite: false, wireframe: true }));
+      scene.add(s); shell.push(s);
+    }
+    const lightU = () => ({ uS0: { value: new T.Vector3() }, uS1: { value: new T.Vector3() }, uC0: { value: SUNHEX[0] }, uC1: { value: SUNHEX[1] }, uP0: { value: 1 }, uP1: { value: 0 }, uAtm: { value: 1 } });
+    uniP = Object.assign(lightU(), { uTemp: { value: 15 }, uLights: { value: 0 }, uSeed: { value: 0 }, uTime: { value: 0 } });
+    planet = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: PLANET_FRAG, uniforms: uniP }));
+    planet.scale.setScalar(PR); scene.add(planet);
+    uniA = lightU();
+    atmo = new T.Mesh(sph, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: ATM_FRAG, uniforms: uniA, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    atmo.scale.setScalar(PR * 1.12); scene.add(atmo);
+    marker = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0x5fe0c8, sizeAttenuation: false, depthWrite: false, transparent: true, opacity: .8 }));
+    marker.scale.setScalar(0.03); scene.add(marker);
+    // trails
+    const tcol = [SUNHEX[0], SUNHEX[1], new T.Color(0x5fe0c8)];
+    for (let i = 0; i < 3; i++) {
+      const g = new T.BufferGeometry(), n = 700;
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      const l = new T.Line(g, new T.LineBasicMaterial({ vertexColors: true, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+      l.userData = { col: tcol[i], n }; l.frustumCulled = false; scene.add(l); trailL.push(l);
+    }
+    fLine = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({ color: 0x5fe0c8, dashSize: .05, gapSize: .04, transparent: true, opacity: .8 }));
+    fLine.frustumCulled = false; scene.add(fLine);
+    // atmosphere-stripping particles
+    pPos = new Float32Array(pN * 3); pVel = new Float32Array(pN * 3); pLife = new Float32Array(pN);
+    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pPos, 3));
+    parts = new T.Points(pg, new T.PointsMaterial({ color: 0x9fd8ff, size: 2, sizeAttenuation: false, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false }));
+    parts.frustumCulled = false; scene.add(parts);
+    bindControls(canvas);
+    ready = true; return true;
+  }
+
+  function bindControls(cv) {
+    let drag = null, pinch = null;
+    const pts = new Map();
+    cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinch) view.zoom = Math.min(8, Math.max(0.05, view.zoom * pinch / d));
+        pinch = d; if (drag) drag.moved = 99; return;
+      }
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      view.theta -= dx * 0.006; view.phi = Math.min(3.1, Math.max(0.05, view.phi - dy * 0.006));
+    });
+    const up = e => {
+      pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (drag && drag.moved < 6 && W2S.render3d.onPick) { const id = pick(e.clientX, e.clientY); W2S.render3d.onPick(id); }
+      drag = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); drag = null; pinch = null; });
+    cv.addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.min(8, Math.max(0.05, view.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+  }
+
+  // Screen-space picking: nearest body within its drawn size (min 18 px).
+  let lastG = null;
+  function pick(cx, cy) {
+    if (!lastG) return null;
+    const r = R.domElement.getBoundingClientRect(), b = lastG.S.b, ids = ['sun:0', 'sun:1', 'planet'];
+    let best = null, bd = Infinity;
+    b.forEach((q, i) => {
+      if (i === 2 && q.gone) return;
+      const s = screen(q); if (!s) return;
+      const rad = Math.max(18, s.rad * (i < 2 ? 1 : 1.3)), d = Math.hypot(s.x + r.left - cx, s.y + r.top - cy);
+      if (d < rad && d < bd) { bd = d; best = ids[i]; }
+    });
+    return best;
+  }
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  // Projected screen position (CSS px relative to the canvas) and radius of a body.
+  function screen(q) {
+    const w = R.domElement.clientWidth, h = R.domElement.clientHeight;
+    V(q, tmp); const d = tmp.distanceTo(camera.position);
+    tmp2.copy(tmp).project(camera); if (tmp2.z > 1) return null;
+    const rad = ((q.r || PR) / d) / Math.tan(camera.fov * Math.PI / 360) * h / 2;
+    return { x: (tmp2.x + 1) / 2 * w, y: (1 - tmp2.y) / 2 * h, rad };
+  }
+
+  function reset() { trailP = [[], [], []]; lastT = -1; fPts = null; pLife.fill(0); view.zoom = 1; }
+
+  function draw(G, dt) {
+    if (!ready) return;
+    lastG = G;
+    const cv = R.domElement, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(h * R.getPixelRatio())) { R.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    const S = G.S, b = S.b, p = b[2], time = performance.now() / 1000;
+    const sp = b.map(q => V(q));
+    // suns
+    for (let i = 0; i < 2; i++) {
+      sunM[i].position.copy(sp[i]); sunM[i].scale.setScalar(b[i].r); sunM[i].material.uniforms.uTime.value = time;
+      const lum = i ? S.LB : 1;
+      glow[i].position.copy(sp[i]); glow[i].scale.setScalar(b[i].r * 9 * (0.6 + 0.4 * Math.sqrt(lum) * (i ? 2 : 1)));
+      halo[i].position.copy(sp[i]); halo[i].scale.setScalar(b[i].r * 30 * (i ? 0.7 : 1));
+      shell[i].position.copy(sp[i]); shell[i].scale.setScalar(b[i].strip); shell[i].visible = view.danger && view.mode !== 'surface';
+    }
+    // per-sun light reaching the planet (normalised so the starting sunlight = 1)
+    const d0 = P.dist(p, b[0]), d1 = P.dist(p, b[1]);
+    const p0 = Math.min(4, S.norm / (d0 * d0)), p1 = Math.min(4, S.norm * S.LB / (d1 * d1));
+    for (const u of [uniP, uniA]) { u.uS0.value.copy(sp[0]); u.uS1.value.copy(sp[1]); u.uP0.value = p0 * 1.6; u.uP1.value = p1 * 1.6; u.uAtm.value = S.atm; }
+    uniP.uTemp.value = P.tempC(S); uniP.uLights.value = Math.min(1, G.civ.K / 70); uniP.uSeed.value = (G.civ.n * 7.13) % 50; uniP.uTime.value = time;
+    const alive = !p.gone;
+    planet.visible = atmo.visible = alive; marker.visible = alive && view.mode !== 'surface';
+    planet.position.copy(sp[2]); atmo.position.copy(sp[2]); marker.position.copy(sp[2]);
+    planet.rotation.y = S.t * 2.5;  // spin: about 2.5 radians per time unit
+    // trails
+    if (S.t < lastT) trailP = [[], [], []];
+    if (S.t - lastT > 0.04) { lastT = S.t; b.forEach((q, i) => { trailP[i].push([q.x, q.y, q.z]); if (trailP[i].length > 700) trailP[i].shift(); }); }
+    trailL.forEach((l, i) => {
+      const pts = trailP[i], n = pts.length, pos = l.geometry.attributes.position, col = l.geometry.attributes.color, c = l.userData.col;
+      for (let k = 0; k < n; k++) { const f = (k + 1) / n * .7; pos.setXYZ(k, pts[k][0], pts[k][2], -pts[k][1]); col.setXYZ(k, c.r * f, c.g * f, c.b * f); }
+      pos.needsUpdate = col.needsUpdate = true; l.geometry.setDrawRange(0, n); l.geometry.computeBoundingSphere();
+    });
+    // forecast line, refreshed every 1.5 s of real time
+    fLine.visible = view.forecast && alive;
+    if (view.forecast && (time - fT > 1.5 || !fPts)) {
+      fT = time; const f = P.predict(S, 40, 400); fPts = f;
+      fLine.geometry.setFromPoints(f.path.map(q => new T.Vector3(q[0], q[2], -q[1]))); fLine.computeLineDistances();
+    }
+    // stripping particles
+    const loss = S.loss || 0, dom = (S.b[0].strip / d0 > S.b[1].strip / d1) ? 0 : 1;
+    const spawn = alive ? Math.min(12, Math.floor(loss * 40 + (S.dying ? 8 : 0))) : 0;
+    for (let k = 0; k < spawn; k++) {
+      const i = pI++ % pN, dir = tmp.copy(sp[2]).sub(sp[dom]).normalize();
+      pPos.set([sp[2].x, sp[2].y, sp[2].z], i * 3);
+      pVel.set([dir.x * .4 + (Math.random() - .5) * .15, dir.y * .4 + (Math.random() - .5) * .15, dir.z * .4 + (Math.random() - .5) * .15], i * 3);
+      pLife[i] = 1;
+    }
+    for (let i = 0; i < pN; i++) {
+      if (pLife[i] <= 0) { pPos[i * 3 + 1] = 1e5; continue; }
+      pLife[i] -= dt * .5; for (let a = 0; a < 3; a++) pPos[i * 3 + a] += pVel[i * 3 + a] * dt;
+    }
+    parts.geometry.attributes.position.needsUpdate = true;
+    // camera
+    const M = b[0].m + b[1].m;
+    if (view.mode === 'surface' && alive) {
+      const s = p0 > p1 ? sp[0] : sp[1], dir = tmp.copy(s).sub(sp[2]).normalize();
+      const upv = tmp2.set(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize();
+      camera.position.copy(sp[2]).addScaledVector(upv, PR * 1.22).addScaledVector(dir, -PR * 0.2);
+      camera.up.copy(upv); camera.lookAt(s.clone().addScaledVector(upv, -0.15 * sp[2].distanceTo(s)));
+    } else {
+      camera.up.set(0, 1, 0);
+      const goal = view.mode === 'planet' && alive ? sp[2] : view.mode === 'sun0' ? sp[0] : view.mode === 'sun1' ? sp[1] : V(P.bary(S));
+      view.tgt.lerp(goal, view.tgt.distanceTo(goal) > 5 ? 1 : 0.15);
+      let ext = 1.4; b.forEach((q, i) => { const e = V(q).distanceTo(V(P.bary(S))); if (e < 30) ext = Math.max(ext, e); });
+      const base = view.mode === 'system' ? ext * 2.4 : view.mode === 'planet' ? 0.5 : 1.0;
+      view.dist += (base * view.zoom - view.dist) * 0.06;
+      camera.position.set(Math.sin(view.phi) * Math.cos(view.theta), Math.cos(view.phi), Math.sin(view.phi) * Math.sin(view.theta)).multiplyScalar(view.dist).add(view.tgt);
+      camera.lookAt(view.tgt);
+    }
+    R.render(scene, camera);
+  }
+
+  W2S.render3d = { init, draw, reset, pick, screen, view, onPick: null, get forecast() { return fPts; } };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
+/* src/objects.js */
+// objects.js — the interaction system. Every visible thing is an object with live facts and actions.
+// Anything with data-obj="<id>" in the page, any picked 3D body, and any floating label opens the inspector.
+// Objects are registered by main.js (it owns the actions). Exposes W2S.objects. See DESIGN.md.
+(function (W2S) {
+  const reg = new Map();
+  // def: { id, kind, name(G), info(G) -> [[label, value]], actions(G) -> [{id, label, cost?, disabled?, run(G)}] }
+  // An id may end in ':*' to match a family, e.g. 'record:*' handles 'record:3'; the suffix is passed as arg.
+  function register(def) { reg.set(def.id, def); }
+  function resolve(id) {
+    if (!id) return null;
+    if (reg.has(id)) return { def: reg.get(id), arg: null };
+    const k = id.indexOf(':'), fam = k > 0 ? id.slice(0, k) + ':*' : null;
+    return fam && reg.has(fam) ? { def: reg.get(fam), arg: id.slice(k + 1) } : null;
+  }
+  // Snapshot an object for display. Returns null if it no longer exists.
+  function inspect(id, G) {
+    const r = resolve(id); if (!r) return null;
+    const { def, arg } = r;
+    try {
+      const name = def.name(G, arg); if (name == null) return null;
+      return { id, kind: def.kind, name, info: def.info ? def.info(G, arg) : [], actions: def.actions ? def.actions(G, arg) : [] };
+    } catch (e) { return null; }
+  }
+  function act(id, actionId, G) {
+    const o = inspect(id, G); if (!o) return false;
+    const a = o.actions.find(x => x.id === actionId); if (!a || a.disabled) return false;
+    a.run(G); return true;
+  }
+  W2S.objects = { register, inspect, act, list: () => [...reg.keys()] };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
 /* src/main.js */
 // main.js — the game: state, main loop, dialogs, side panel, archive, relic choice, save/restore.
 // Glues W2S.physics (sky), W2S.history (people), W2S.relics (carried items) and W2S.render (pictures).
 (function (W2S) {
   const { SUN, makeSystem, advance, flux, dist } = W2S.physics;
-  const H = W2S.history, RL = W2S.relics, RD = W2S.render;
+  const H = W2S.history, RL = W2S.relics, RD = W2S.render, R3 = W2S.render3d, OB = W2S.objects;
+  let use3d = false, insp = null;
   const { esc, eraOf, fmtY, earthYear } = H;
   const $ = id => document.getElementById(id);
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -661,7 +988,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
   }
   function newWorld() {
     G.S = makeSystem(); G.civ = H.makeCiv(G.civ.n + 1); G.inf = Math.min(MAXINF, G.inf + 2); G.view = null;
-    RD.reset();
+    RD.reset(); if (use3d) R3.reset(); insp = null; $('insp').hidden = true;
     log(`Ages pass. On a world of two suns, the ${G.civ.name} begin to farm.`, '');
     if (G.carry) {
       const r = RL.get(G.carry), found = RL.apply(G.civ, G.carry);
@@ -777,7 +1104,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
   /* ---------------- Side panel ---------------- */
   const fmtPop = m => m >= 1000 ? `${(m / 1000).toFixed(2)} billion` : m >= 1 ? `${m.toFixed(m < 10 ? 1 : 0)} million` : `${Math.round(m * 1000)} thousand`;
   const STATS = [['Population', 'pop', '#ffcf6e'], ['Knowledge', 'K', '#5fe0c8'], ['Stability', 'stab', '#c9a7ff'], ['Resilience', 'res', '#ff8f73']];
-  $('stats').innerHTML = STATS.map(s => `<div class="stat"><span>${s[0]}</span><i><u id="b-${s[1]}" style="background:${s[2]}"></u></i><b id="v-${s[1]}"></b></div>`).join('');
+  $('stats').innerHTML = STATS.map(s => `<div class="stat" data-obj="stat:${s[1]}" role="button" tabindex="0"><span>${s[0]}</span><i><u id="b-${s[1]}" style="background:${s[2]}"></u></i><b id="v-${s[1]}"></b></div>`).join('');
   let lastLog = null, lastArch = -1;
   function render() {
     const c = G.civ, S = G.S, f = flux(S), [cl] = RD.climate(f);
@@ -785,7 +1112,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     $('cera').textContent = `${eraOf(c.K)} · civilization ${c.n}`;
     const diff = Math.round(earthYear(c.K) + 10500 - c.year);
     $('cyear').textContent = `Year ${Math.round(c.year).toLocaleString()} of their reckoning. Earth reached this point in ${fmtY(earthYear(c.K))}; they are ${Math.abs(diff) < 30 ? 'keeping pace with Earth' : `${Math.abs(diff).toLocaleString()} years ${diff > 0 ? 'ahead of' : 'behind'} Earth`}.`;
-    $('relic').textContent = c.relic ? `Carrying: ${RL.get(c.relic).name.toLowerCase()}` : '';
+    $('relic').textContent = c.relic ? `Carrying: ${RL.get(c.relic).name.toLowerCase()}` : ''; $('relic').dataset.obj = c.relic ? 'relic:' + c.relic : '';
     $('skycap').textContent = `Sky over the ${c.name}: ${cl.toLowerCase()}, sunlight ${f.toFixed(2)}× normal`;
     $('b-pop').style.width = `${clamp(Math.log10(c.pop * 1e6) / Math.log10(8004e6) * 100, 0, 100)}%`; $('v-pop').textContent = fmtPop(c.pop);
     $('b-K').style.width = `${c.K}%`; $('v-K').textContent = c.K.toFixed(0);
@@ -799,28 +1126,133 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     $('dang').style.width = `${danger * 100}%`; $('dang').style.background = danger > .45 ? 'var(--ember)' : 'var(--sea)';
     $('pause').textContent = G.paused ? 'Resume' : 'Pause'; $('pause').classList.toggle('on', G.paused);
     document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
-    $('follow').classList.toggle('on', G.follow);
+    const cm = G.cam || 'system';
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === cm));
+    renderInspector();
     if (c.log[0] !== lastLog) {
       lastLog = c.log[0];
-      $('log').innerHTML = c.log.map(e => `<li class="${e.cls || ''}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
+      $('log').innerHTML = c.log.map((e, k) => `<li class="${e.cls || ''}" data-obj="entry:${k}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
     }
     if (G.archive.length !== lastArch) renderArchive();
   }
   function renderArchive() {
     lastArch = G.archive.length;
-    $('arch').innerHTML = G.archive.map(r => `<article class="card ${r.left ? 'left' : ''}"><div class="n">Civilization ${r.n} · ${esc(r.sys)}</div><h4>The ${esc(r.name)}</h4><p class="end">${esc(r.cause)}</p><dl><dt>Lasted</dt><dd>${r.years.toLocaleString()} years</dd><dt>Reached</dt><dd>${esc(r.era)} (Earth ≈ ${esc(r.earth)})</dd><dt>Peak</dt><dd>${fmtPop(r.peak)}</dd></dl>${r.acts.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<ul><li>You only watched.</li></ul>'}</article>`).join('') || '<p class="empty">No civilization has ended yet. The first one is still alive.</p>';
+    $('arch').innerHTML = G.archive.map(r => `<article class="card ${r.left ? 'left' : ''}" data-obj="record:${r.n}" role="button" tabindex="0"><div class="n">Civilization ${r.n} · ${esc(r.sys)}</div><h4>The ${esc(r.name)}</h4><p class="end">${esc(r.cause)}</p><dl><dt>Lasted</dt><dd>${r.years.toLocaleString()} years</dd><dt>Reached</dt><dd>${esc(r.era)} (Earth ≈ ${esc(r.earth)})</dd><dt>Peak</dt><dd>${fmtPop(r.peak)}</dd></dl>${r.acts.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<ul><li>You only watched.</li></ul>'}</article>`).join('') || '<p class="empty">No civilization has ended yet. The first one is still alive.</p>';
   }
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 3200); }
 
   /* ---------------- Controls ---------------- */
   $('pause').addEventListener('click', () => { G.paused = !G.paused; render(); });
   document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.sp; G.paused = false; render(); }));
-  $('follow').addEventListener('click', () => { G.follow = !G.follow; RD.cam.s = 0; render(); });
+  function setView(m) {
+    G.cam = m; G.follow = m !== 'system'; RD.cam.s = 0;
+    if (use3d) { R3.view.mode = m === 'surface' && G.S.b[2].gone ? 'system' : m; R3.view.zoom = 1; }
+    render();
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   const nudge = (eff, msg) => () => { if (G.inf < NUDGE || G.view) return; G.inf -= NUDGE; H.fx(G.civ, eff); G.civ.acts.push(msg); log(esc(msg) + '.', 'act'); render(); };
   $('n-k').addEventListener('click', nudge({ K: 1.5 }, 'Inspired a dreamer'));
   $('n-s').addEventListener('click', nudge({ stab: 15 }, 'Calmed an angry crowd'));
   $('n-r').addEventListener('click', nudge({ res: 12 }, 'Taught them to shelter from the sky'));
   addEventListener('keydown', e => { if (e.code === 'Space' && !G.view && e.target === document.body) { e.preventDefault(); G.paused = !G.paused; render(); } });
+
+  /* ---------------- Interactive objects ---------------- */
+  const f2 = v => (+v).toFixed(2);
+  const yrsPerUnit = () => Math.max(0.3, (earthYear(Math.min(100, G.civ.K + 1)) - earthYear(G.civ.K)) * 0.17);
+  function forecastText(i) {
+    const f = W2S.physics.predict(G.S, 80, 400), c = f.close[i], yrs = Math.round(c.t * yrsPerUnit());
+    const end = f.end ? ` Warning: the simulation ends the world in about ${Math.round(f.at * yrsPerUnit()).toLocaleString()} years (${f.end.replace(/\d$/, '')}).` : '';
+    return `Closest pass in the next ${Math.round(80 * yrsPerUnit()).toLocaleString()} years: ${f2(c.d)}× the danger line, in about ${yrs.toLocaleString()} years.${end}`;
+  }
+  function registerObjects() {
+    const S = () => G.S, ph = W2S.physics;
+    for (let i = 0; i < 2; i++) OB.register({
+      id: 'sun:' + i, kind: 'Star', name: () => i ? 'Ember sun' : 'Gold sun',
+      info: () => { const s = S().b[i], p = S().b[2], m = s.m, L = i ? S().LB : 1;
+        return [['Mass', `${f2(m)} gold-sun masses`], ['Luminosity', `${f2(L)}× the gold sun`], ['Surface', `${Math.round(5800 * Math.pow(m, 0.5)).toLocaleString()} K`], ['Distance to planet', p.gone ? '–' : `${f2(ph.dist(s, p))} (${f2(ph.dist(s, p) / s.strip)}× the danger line)`], ['Relative speed', p.gone ? '–' : f2(Math.hypot(s.vx - p.vx, s.vy - p.vy, s.vz - p.vz))], ['Atmosphere loss zone', `within ${f2(s.strip)}`]]; },
+      actions: () => [
+        { id: 'focus', label: 'Focus camera', run: () => setView('sun' + i) },
+        { id: 'shell', label: use3d && R3.view.danger ? 'Hide danger shells' : 'Show danger shells', disabled: !use3d, run: () => { R3.view.danger = !R3.view.danger; } },
+        { id: 'forecast', label: 'Forecast the next close pass', run: () => { insp.note = forecastText(i); } },
+      ] });
+    OB.register({
+      id: 'planet', kind: 'Planet', name: () => G.S.b[2].gone ? null : `${G.civ.name}'s world`,
+      info: () => { const s = S(), p = s.b[2], v = Math.hypot(p.vx, p.vy, p.vz), tc = ph.tempC(s);
+        const t0 = s.b[0].m / ph.dist(p, s.b[0]) ** 3, t1 = s.b[1].m / ph.dist(p, s.b[1]) ** 3;
+        const bound = i => { const q = s.b[i], dv2 = (p.vx - q.vx) ** 2 + (p.vy - q.vy) ** 2 + (p.vz - q.vz) ** 2; return dv2 / 2 - q.m / ph.dist(p, q) < 0; };
+        return [['Sunlight', `${f2(ph.flux(s))}× normal`], ['Surface temperature', `${Math.round(tc)} °C`], ['Atmosphere', `${Math.round(s.atm * 100)}% (${f2(s.atm)} bar)`], ['Speed', f2(v)], ['Orbit tilt', `${Math.round((s.inc || 0) * 57.3)}°`], ['Bound to', [bound(0) ? 'gold sun' : '', bound(1) ? 'ember sun' : ''].filter(Boolean).join(' and ') || 'both suns together'], ['Tidal stress', `${f2(t0 + t1)} (crust cracks at 6 from each sun at once)`]]; },
+      actions: () => [
+        { id: 'follow', label: 'Follow the planet', run: () => setView('planet') },
+        { id: 'surface', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+        { id: 'orbit', label: use3d && R3.view.forecast ? 'Hide predicted orbit' : 'Show predicted orbit', disabled: !use3d, run: () => { R3.view.forecast = !R3.view.forecast; } },
+        { id: 'atm', label: 'Inspect the atmosphere', run: () => openInspector('atmosphere') },
+        { id: 'civ', label: 'Inspect the civilization', run: () => openInspector('civ') },
+      ] });
+    OB.register({
+      id: 'atmosphere', kind: 'Atmosphere', name: () => G.S.b[2].gone ? null : `Sky of ${G.civ.name}'s world`,
+      info: () => { const s = S(); return [['Remaining', `${Math.round(s.atm * 100)}% of original mass`], ['Surface pressure', `${f2(s.atm)} bar`], ['Loss rate', `${(s.loss * 100).toFixed(2)}% per time unit`], ['Greenhouse warming', `${Math.round(33 * s.atm)} °C`], ['Lost below', '25%: the civilization cannot survive']]; },
+      actions: () => [
+        { id: 'why', label: 'How does a sun strip it?', run: () => { insp.note = 'Close to a sun, intense radiation and stellar wind heat the upper air until it escapes faster than volcanoes can replace it. The rate here grows with (danger radius / distance) to the sixth power, plus thermal escape when sunlight passes 4× normal.'; } },
+        { id: 'view', label: 'View from low orbit', disabled: !use3d, run: () => setView('surface') },
+      ] });
+    OB.register({
+      id: 'civ', kind: 'Civilization', name: () => `The ${G.civ.name}`,
+      info: () => { const c = G.civ; return [['Era', eraOf(c.K)], ['Year', Math.round(c.year).toLocaleString()], ['Population', fmtPop(c.pop)], ['Knowledge', c.K.toFixed(1)], ['Stability', c.stab.toFixed(0)], ['Resilience', c.res.toFixed(0)], ['Interventions', String(c.acts.length)], ['Relic', c.relic ? RL.get(c.relic).name : 'none']]; },
+      actions: () => [
+        { id: 'inspire', label: 'Inspire a dreamer', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-k').click() },
+        { id: 'calm', label: 'Calm an angry crowd', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-s').click() },
+        { id: 'shelter', label: 'Teach them to shelter', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-r').click() },
+        { id: 'chron', label: 'Read the chronicle', run: () => $('log').scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+      ] });
+    const STATX = { pop: 'Grows toward what their knowledge can feed; falls when the climate turns hostile.', K: 'Rises faster when stable and the climate is mild. Each threshold triggers a turning point from Earth history.', stab: 'Drifts back to 55. Climate stress and wars drag it down; below 8 the realm can collapse.', res: 'How well they survive a hostile sky. Grows with knowledge, shelters and astronomy.' };
+    OB.register({
+      id: 'stat:*', kind: 'Statistic', name: (g, k) => STATS.find(s => s[1] === k)?.[0],
+      info: (g, k) => [['Now', k === 'pop' ? fmtPop(G.civ.pop) : (+G.civ[k]).toFixed(1)], ['What drives it', STATX[k]]],
+      actions: (g, k) => k === 'pop' || k === 'K' ? [{ id: 'n', label: 'Inspire a dreamer', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-k').click() }] : k === 'stab' ? [{ id: 'n', label: 'Calm an angry crowd', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-s').click() }] : [{ id: 'n', label: 'Teach them to shelter', cost: NUDGE, disabled: G.inf < NUDGE, run: () => $('n-r').click() }] });
+    OB.register({
+      id: 'relic:*', kind: 'Relic', name: (g, id) => RL.get(id)?.name,
+      info: (g, id) => { const r = RL.get(id); return [['What it is', r.text], ['Needs a civilization at', `${eraOf(r.minK).toLowerCase()} or later`], ['When found', r.found]]; },
+      actions: () => [] });
+    OB.register({
+      id: 'record:*', kind: 'Archived civilization', name: (g, n) => { const r = G.archive.find(a => a.n === +n); return r ? `The ${r.name}` : null; },
+      info: (g, n) => { const r = G.archive.find(a => a.n === +n); return [['Ended', r.cause], ['Lasted', `${r.years.toLocaleString()} years`], ['Reached', `${r.era} (Earth ≈ ${r.earth})`], ['Peak', fmtPop(r.peak)], ['System', r.sys], ['Relic they found', r.relic ? RL.get(r.relic).name : 'none'], ['Your interventions', r.acts.length ? r.acts.join('; ') : 'none']]; },
+      actions: (g, n) => [{ id: 'cmp', label: 'Compare with the living civilization', run: () => { const r = G.archive.find(a => a.n === +n), c = G.civ; insp.note = `The ${c.name} are at year ${Math.round(c.year).toLocaleString()} in the ${eraOf(c.K).toLowerCase()}. The ${r.name} lasted ${r.years.toLocaleString()} years and reached the ${r.era.toLowerCase()}.`; } }] });
+    OB.register({
+      id: 'entry:*', kind: 'Chronicle entry', name: (g, i) => G.civ.log[+i] ? `Year ${Math.round(G.civ.log[+i].y).toLocaleString()}` : null,
+      info: (g, i) => [['Recorded', G.civ.log[+i].text.replace(/<[^>]+>/g, '')]],
+      actions: () => [] });
+  }
+  function openInspector(id) { if (!id) { insp = null; $('insp').hidden = true; return; } insp = { id, note: '' }; renderInspector(true); }
+  let lastInsp = '';
+  function renderInspector(force) {
+    const el = $('insp');
+    if (!insp) { el.hidden = true; return; }
+    const o = OB.inspect(insp.id, G);
+    if (!o) { insp = null; el.hidden = true; return; }
+    const html = `<div class="ih"><div><small>${esc(o.kind)}</small><b>${esc(o.name)}</b></div><button id="ix" aria-label="Close">×</button></div><dl>${o.info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${insp.note ? `<p class="inote">${esc(insp.note)}</p>` : ''}<div class="iacts">${o.actions.map(a => `<button data-act="${esc(a.id)}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}${a.cost ? ` <small>${a.cost} influence</small>` : ''}</button>`).join('')}</div>`;
+    if (html !== lastInsp || force) { lastInsp = html; el.innerHTML = html; }
+    el.hidden = false;
+  }
+  $('insp').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'ix') { insp = null; $('insp').hidden = true; return; }
+    if (b.dataset.act) { insp.note = ''; OB.act(insp.id, b.dataset.act, G); renderInspector(true); render(); }
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-obj]'); if (!t || t.closest('#insp')) return;
+    openInspector(t.dataset.obj);
+  });
+  const LBL = [['sun:0', 'Gold sun'], ['sun:1', 'Ember sun'], ['planet', '']];
+  $('labels').innerHTML = LBL.map(([id, n]) => `<button class="lbl" data-obj="${id}">${n}</button>`).join('');
+  function placeLabels() {
+    const els = $('labels').children;
+    LBL.forEach(([id], i) => {
+      const q = G.S.b[i], s = !(i === 2 && q.gone) && R3.view.mode !== 'surface' ? R3.screen(q) : null, el = els[i];
+      if (!s) { el.style.display = 'none'; return; }
+      el.style.display = ''; el.style.transform = `translate(${Math.round(s.x + Math.max(6, s.rad) + 6)}px,${Math.round(s.y - 10)}px)`;
+      if (i === 2) el.textContent = G.civ.name;
+    });
+  }
 
   /* ---------------- Save / restore ---------------- */
   const KEY = 'w2s-save';
@@ -830,6 +1262,11 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     if (!G) { try { G = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { G = null; } }
     if (!G || !G.S || !G.civ) newGame();
     window.__w2s = { get G() { return G; } }; // for tests and console tinkering
+    use3d = !!(R3 && R3.init($('cv3')));
+    $('cv').hidden = use3d; $('cv3').hidden = !use3d; $('labels').hidden = !use3d;
+    if (use3d) { R3.onPick = id => openInspector(id); R3.view.mode = G.cam || 'system'; }
+    else $('cv').addEventListener('click', () => openInspector('planet'));
+    registerObjects();
     const v = G.view; G.view = null;
     if (G.intro) intro();
     else if (v && v.type === 'event') { const ev = H.findEvent(v.id); ev && openEvent(ev); }
@@ -838,7 +1275,9 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
     let last = performance.now(), acc = 0;
     function frame(now) {
       const real = Math.min(0.05, (now - last) / 1000); last = now;
-      tick(real); RD.draw($('cv'), G); RD.drawSky($('sky'), G);
+      tick(real);
+      if (use3d) { R3.draw(G, real); placeLabels(); } else RD.draw($('cv'), G);
+      RD.drawSky($('sky'), G);
       acc += real; if (acc > 0.15) { acc = 0; render(); }
       requestAnimationFrame(frame);
     }

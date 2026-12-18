@@ -14,20 +14,23 @@
 <header>
   <div>
     <h1>Witness of Two Suns</h1>
-    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them.</p>
+    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them. Drag to turn the view, scroll to zoom, click anything to inspect it.</p>
   </div>
   <div class="ctrl" id="ctrl">
     <button id="pause" aria-label="Pause or resume">Pause</button>
     <span>Speed</span>
     <button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
     <span>View</span>
-    <button id="follow">Follow planet</button>
+    <button data-view="system">System</button><button data-view="planet">Planet</button><button data-view="surface">Low orbit</button>
   </div>
 </header>
 
 <main class="game">
   <section class="stage" id="stage">
     <canvas id="cv"></canvas>
+    <canvas id="cv3" hidden></canvas>
+    <div id="labels" hidden></div>
+    <aside id="insp" hidden aria-live="polite"></aside>
     <div id="toast"></div>
     <div class="hud">
       <div><b id="sysname">System</b><br><span id="sysdesc"></span></div>
@@ -37,7 +40,7 @@
 
   <aside class="side">
     <div class="civ">
-      <h2 id="cname">–</h2>
+      <h2 id="cname" data-obj="civ" role="button" tabindex="0">–</h2>
       <div class="era" id="cera">–</div>
       <div class="yr" id="cyear">–</div>
       <div id="relic"></div>
@@ -71,11 +74,14 @@
 
 <div id="modal" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <!-- build:scripts -->
 <script src="src/physics.js"></script>
 <script src="src/history.js"></script>
 <script src="src/relics.js"></script>
 <script src="src/render.js"></script>
+<script src="src/render3d.js"></script>
+<script src="src/objects.js"></script>
 <script src="src/main.js"></script>
 <!-- /build:scripts -->
 <script>window.claude?.hot?.ready ? window.claude.hot.ready(W2S.start) : W2S.start(window.claude?.hot?.data ?? {});</script>

@@ -34,8 +34,8 @@ next world, and a new civilization begins.
 | History: 23 Earth-echo events, branching flags, sky-crisis events, eras, Earth-year mapping | Done in `src/history.js` (v1) |
 | Relics (9 items, effects + flags) | Done in `src/relics.js` |
 | Game loop, dialogs, archive, save/restore | Done in `src/main.js` |
-| Renderer | **2D canvas** in `src/render.js` (v1). 3D renderer is the next milestone. |
-| Object/interaction system | Designed below, not built yet |
+| Renderer | **3D** in `src/render3d.js` (Three.js r160 global, shaders for suns, planet, atmosphere; trails, danger shells, forecast line, stripping particles; System / Planet / Low-orbit cameras). `src/render.js` is the 2D fallback when WebGL or the CDN is unavailable, and still draws the small sky strip. |
+| Object/interaction system | Built in `src/objects.js` + inspector in `main.js`: suns, planet, atmosphere, civilization, stats, relics, archive records, chronicle entries. Next: event choices, items from the item catalog |
 | Richer history engine | In `engines/history/` (ES modules, ~100 events, seeded RNG; see its README). Not wired in yet: needs an adapter to the history contract below and a plain-script build |
 
 The playable v1 (2D) is in `dist/index.html`.
@@ -57,12 +57,11 @@ src/main.js         W2S.start    — state, loop, dialogs, panels, save/restore.
 build.mjs           builds dist/index.html
 ```
 
-Planned additions for v2:
+Added in v2:
 
 ```
 src/objects.js      W2S.objects  — registry of interactive objects (inspect + actions)
-src/render3d.js     W2S.render3d — Three.js scene, camera modes, picking
-src/shaders.js      GLSL strings for sun, planet, atmosphere, stars
+src/render3d.js     W2S.render3d — Three.js scene, shaders, camera modes, picking
 ```
 
 Rules:
@@ -116,7 +115,7 @@ computer, forecast`. When a civilization dies the player picks one relic with `m
 Planned: effects depend on how far the relic is ahead of the era that finds it (worshipped, reverse-engineered,
 wielded, lost) — owned by the history engine.
 
-## Object and interaction system (v2, to build)
+## Object and interaction system (v2)
 
 Every visible thing is an **object** registered in `W2S.objects`:
 
@@ -147,7 +146,7 @@ Planned objects and actions:
 | Archive record | full record, relic carried, interventions | Compare with current civilization |
 | Chronicle entry | year, event, Earth echo, choice made | Show the Earth parallel |
 
-## 3D renderer plan (v2)
+## 3D renderer (v2)
 
 Three.js r160 UMD (`https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js`), procedural only:
 
