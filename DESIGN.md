@@ -36,7 +36,7 @@ next world, and a new civilization begins.
 | Game loop, dialogs, archive, save/restore | Done in `src/main.js` |
 | Renderer | **3D** in `src/render3d.js` (Three.js r160 global, shaders for suns, planet, atmosphere; trails, danger shells, forecast line, stripping particles; System / Planet / Low-orbit cameras). `src/render.js` is the 2D fallback when WebGL or the CDN is unavailable, and still draws the small sky strip. |
 | Object/interaction system | Built in `src/objects.js` + inspector in `main.js`: suns, planet, atmosphere, civilization, stats, relics, archive records, chronicle entries. Next: event choices, items from the item catalog |
-| Richer history engine | In `engines/history/` (ES modules, ~100 events, seeded RNG; see its README). Not wired in yet: needs an adapter to the history contract below and a plain-script build |
+| History engine | **Live**: `engines/history/` (ES modules; `node engines/history/tools/build-plain.mjs` writes `dist/history-plain.js`, which index.html loads as W2S.history). Real-history events, 44 historical figures, 53 interactive items, NPC minds. `src/history.js` is the older v1 engine, kept as a reference/fallback |
 
 The playable v1 (2D) is in `dist/index.html`.
 

@@ -26,7 +26,7 @@ export default [
     ],
   },
   {
-    id: 'republic', era: [3, 4], title: 'Republic or Crown', tags: ['politics'], big: true,
+    id: 'republic', notTrack: ['earth'], era: [3, 4], title: 'Republic or Crown', tags: ['politics'], big: true,
     text: 'The people of {city} have driven out their last king. Now the great families argue: should citizens elect their leaders, or should one strong hand rule?',
     choices: [
       { id: 'republic', label: 'Tilt them toward a republic', hint: 'Slower, freer.', cost: 2,
@@ -40,7 +40,7 @@ export default [
     ],
   },
   {
-    id: 'general-crosses', era: [3, 4], title: 'The General at the River', tags: ['politics', 'war'], chained: true, big: true,
+    id: 'general-crosses', notTrack: ['earth'], era: [3, 4], title: 'The General at the River', tags: ['politics', 'war'], chained: true, big: true,
     text: 'A victorious general, {leader}, is ordered to disband the army. Instead, the army marches on {city}.',
     choices: [
       { id: 'stop', label: 'Make {leader} hesitate at the river', hint: 'Save the republic.', cost: 3,
@@ -108,7 +108,7 @@ export default [
     ],
   },
   {
-    id: 'fall-of-empire', era: [3, 4], title: 'The Gates Give Way', tags: ['war', 'collapse'], big: true, req: { flags: ['empire'] },
+    id: 'fall-of-empire', notTrack: ['earth'], era: [3, 4], title: 'The Gates Give Way', tags: ['war', 'collapse'], big: true, req: { flags: ['empire'] },
     weightBy: { cold: 4, heat: 3 }, statWeight: { stability: -1.5, cohesion: -1 },
     text: 'Taxes are crushing, the legions are hired foreigners, and the frontier peoples, pushed by a hard climate, are pouring across the border. The empire of {city} is failing.',
     choices: [
@@ -127,7 +127,7 @@ export default [
 
   // ---------------- Faith and Fealty ----------------
   {
-    id: 'great-plague', era: [3, 6], title: 'The Great Dying', tags: ['plague'], big: true, statWeight: { health: -1 }, req: { anyFlag: ['trade'] },
+    id: 'great-plague', notTrack: ['earth'], era: [3, 6], title: 'The Great Dying', tags: ['plague'], big: true, statWeight: { health: -1 }, req: { anyFlag: ['trade'] },
     weightBy: { heat: 1 },
     text: 'Ships from the eastern ports carry fleas, and the fleas carry death. In a few years a third of the {people} are dead.',
     choices: [
@@ -160,7 +160,7 @@ export default [
     ],
   },
   {
-    id: 'steppe-horde', era: [4, 5], title: 'Riders from the Grass Sea', tags: ['war', 'collapse'], big: true, weightBy: { cold: 2, heat: 2 },
+    id: 'steppe-horde', notTrack: ['earth'], era: [4, 5], title: 'Riders from the Grass Sea', tags: ['war', 'collapse'], big: true, weightBy: { cold: 2, heat: 2 },
     text: 'A khan has united the horse peoples of the steppe. City after city that refuses tribute is razed to the ground.',
     choices: [
       { id: 'submit', label: 'Counsel {city} to open its gates', hint: 'Survive under a new master.', cost: 1,
@@ -248,7 +248,7 @@ export default [
       { id: 'watch', label: 'Only watch', hint: 'The printer may go bankrupt.',
         outcomes: [
           { w: 2, scale: { knowledge: 0.02 }, text: 'The goldsmith goes bankrupt, but the presses spread anyway.', effects: { flags: ['printing'], knowledge: 8 } },
-          { w: 1, text: 'The guild of scribes has the press smashed. It will be invented again.', effects: { progress: -0.25 } },
+          { w: 1, text: 'The guild of scribes has the press smashed. It will be invented again.', effects: { progress: -0.08 } },
         ] },
     ],
   },
@@ -267,7 +267,7 @@ export default [
     ],
   },
   {
-    id: 'voyages', era: [5, 5], title: 'Beyond the Western Sea', tags: ['exploration', 'war'], big: true,
+    id: 'voyages', notTrack: ['earth'], era: [5, 5], title: 'Beyond the Western Sea', tags: ['exploration', 'war'], big: true,
     text: 'Captains of the {people} with new ships and compasses reach a continent no one knew existed. It is full of people.',
     choices: [
       { id: 'trade', label: 'Make the first meeting one of trade', hint: 'Exchange, not conquest.', cost: 3,

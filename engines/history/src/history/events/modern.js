@@ -5,7 +5,7 @@ const watch = (text, effects, extra = {}) => ({ id: 'watch', label: 'Only watch'
 export default [
   // ---------------- Age of Engines ----------------
   {
-    id: 'steam', era: [5, 6], title: 'The Breathing Engine', tags: ['discovery'], big: true, req: { min: { knowledge: 40 } },
+    id: 'steam', notTrack: ['earth'], era: [5, 6], title: 'The Breathing Engine', tags: ['discovery'], big: true, req: { min: { knowledge: 40 } },
     text: 'An instrument-maker of {city} improves a clumsy mine pump until it can turn a wheel. Coal can now do the work of a thousand horses.',
     choices: [
       { id: 'clean', label: 'Plant the idea of smoke filters early', hint: 'Industry with less ruin.', cost: 2,
@@ -15,7 +15,7 @@ export default [
     ],
   },
   {
-    id: 'revolution', era: [5, 7], title: 'Liberty or the Guillotine', tags: ['politics', 'war'], big: true, statWeight: { food: -1, stability: -1.5 },
+    id: 'revolution', notTrack: ['earth'], era: [5, 7], title: 'Liberty or the Guillotine', tags: ['politics', 'war'], big: true, statWeight: { food: -1, stability: -1.5 },
     text: 'Bread prices have tripled and the crown is bankrupt. The people of {city} storm the old fortress-prison. The king of the {people} is arrested.',
     choices: [
       { id: 'moderate', label: 'Keep the moderates in charge', hint: 'A constitution without a terror.', cost: 3,
@@ -26,7 +26,7 @@ export default [
     ],
   },
   {
-    id: 'emperor-wars', era: [5, 7], title: 'The Emperor\'s Wars', tags: ['war'], chained: true,
+    id: 'emperor-wars', notTrack: ['earth'], era: [5, 7], title: 'The Emperor\'s Wars', tags: ['war'], chained: true,
     text: 'The new emperor {leader} marches across the continent, spreading new laws and old violence.',
     choices: [
       { id: 'winter', label: 'Send the army into an early winter', hint: 'End it sooner.', cost: 2,
@@ -57,7 +57,7 @@ export default [
     ],
   },
   {
-    id: 'germ-theory', era: [6, 6], title: 'The Invisible Killers', tags: ['science', 'health'], req: { min: { knowledge: 45 } },
+    id: 'germ-theory', notTrack: ['earth'], era: [6, 6], title: 'The Invisible Killers', tags: ['science', 'health'], req: { min: { knowledge: 45 } },
     text: 'A chemist of {city} proves that tiny living things, not bad air, cause disease. Few doctors believe him.',
     choices: [
       { id: 'convince', label: 'Let a dramatic demonstration convince them', hint: 'Hygiene revolution.', cost: 2,
@@ -87,7 +87,7 @@ export default [
     ],
   },
   {
-    id: 'origin-of-life', era: [6, 7], title: 'The Book of Change', tags: ['science', 'faith'], req: { min: { knowledge: 50 } },
+    id: 'origin-of-life', notTrack: ['earth'], era: [6, 7], title: 'The Book of Change', tags: ['science', 'faith'], req: { min: { knowledge: 50 } },
     text: 'A naturalist returns from a long voyage with a theory: all living things, the {people} included, slowly changed from simpler forms.',
     choices: [
       { id: 'publish', label: 'Give him the courage to publish now', hint: 'Biology is born.', cost: 1,
@@ -109,7 +109,7 @@ export default [
 
   // ---------------- Age of Wires ----------------
   {
-    id: 'electricity', era: [6, 7], title: 'Lightning in a Wire', tags: ['discovery'], big: true, req: { min: { knowledge: 50 } },
+    id: 'electricity', notTrack: ['earth'], era: [6, 7], title: 'Lightning in a Wire', tags: ['discovery'], big: true, req: { min: { knowledge: 50 } },
     text: 'Inventors light a whole street of {city} with electric lamps. Night retreats.',
     choices: [
       { id: 'alternating', label: 'Back the inventor of alternating current', hint: 'Power for everyone.', cost: 1,
@@ -119,7 +119,7 @@ export default [
     ],
   },
   {
-    id: 'great-war', era: [7, 7], title: 'The War to End Wars', tags: ['war'], big: true, statWeight: { cohesion: -1.5 },
+    id: 'great-war', notTrack: ['earth'], era: [7, 7], title: 'The War to End Wars', tags: ['war'], big: true, statWeight: { cohesion: -1.5 },
     text: 'An heir to an old throne is shot in a provincial town. Treaties pull nation after nation into a war fought with machine guns, gas and trenches.',
     choices: [
       { id: 'missed', label: 'Make the assassin miss', hint: 'Prevent the war.', cost: 4,
@@ -135,7 +135,7 @@ export default [
     ],
   },
   {
-    id: 'flu-pandemic', era: [7, 7], title: 'The Influenza', tags: ['plague'], chained: true, weight: 1,
+    id: 'flu-pandemic', notTrack: ['earth'], era: [7, 7], title: 'The Influenza', tags: ['plague'], chained: true, weight: 1,
     text: 'A strain of influenza spreads with returning soldiers and kills the young and healthy.',
     choices: [
       { id: 'masks', label: 'Persuade {city} to close its halls and wear masks', hint: 'Fewer dead.', cost: 2,
@@ -155,7 +155,7 @@ export default [
     ],
   },
   {
-    id: 'flight', era: [7, 7], title: 'Wings', tags: ['discovery'],
+    id: 'flight', notTrack: ['earth'], era: [7, 7], title: 'Wings', tags: ['discovery'],
     text: 'Two bicycle makers fly a powered machine for twelve seconds across a windy beach.',
     choices: [
       { id: 'mail', label: 'Turn early flight to mail and medicine', hint: 'Connected world.', cost: 1,
@@ -175,7 +175,7 @@ export default [
     ],
   },
   {
-    id: 'strongman', era: [7, 8], title: 'The Man on the Balcony', tags: ['politics', 'war'], big: true, req: { flags: ['radio'] },
+    id: 'strongman', notTrack: ['earth'], era: [7, 8], title: 'The Man on the Balcony', tags: ['politics', 'war'], big: true, req: { flags: ['radio'] },
     statWeight: { stability: -1, cohesion: -1 },
     text: 'In a humiliated nation, a failed painter turned orator, {leader}, promises to restore its glory and blames a minority for every ill.',
     choices: [
@@ -188,7 +188,7 @@ export default [
     ],
   },
   {
-    id: 'second-war', era: [7, 8], title: 'The Second Great War', tags: ['war'], big: true, chained: true,
+    id: 'second-war', notTrack: ['earth'], era: [7, 8], title: 'The Second Great War', tags: ['war'], big: true, chained: true,
     text: 'Tanks roll across borders in the name of {leader}. The war will cover the whole world and kill tens of millions.',
     choices: [
       { id: 'codes', label: 'Help the defenders break the enemy\'s codes', hint: 'Shorter war.', cost: 3,

@@ -2,6 +2,8 @@
 import ancient from './ancient.js';
 import classical from './classical.js';
 import modern from './modern.js';
+import earthChina from './earth-china.js';
+import earthWorld from './earth-world.js';
 
 const watch = (text, effects, extra = {}) => ({ id: 'watch', label: 'Only watch', hint: 'Let history take its course.', text, effects, ...extra });
 
@@ -17,7 +19,7 @@ const stress = [
         effects: { pop: -0.02, flags: ['deep-shelters'] } },
       { id: 'water', label: 'Reveal a hidden aquifer', hint: 'Water for the fields.', cost: 1,
         text: 'Deep wells keep some fields green.', effects: { food: 8, flags: ['irrigation'] } },
-      watch('The heat kills crops and people alike.', { food: -12, pop: -0.08, stability: -6 }),
+      watch('The heat kills crops and people alike.', { food: -8, pop: -0.05, stability: -4 }),
     ],
   },
   {
@@ -29,11 +31,11 @@ const stress = [
         text: 'Smoked meat, dried grain and sealed jars carry them through.', effects: { food: 8, flags: ['granaries'] } },
       { id: 'south', label: 'Guide a migration toward warmer lands', hint: 'Move, and survive.', cost: 2,
         text: 'Whole peoples move toward the warmer belt, displacing others.', effects: { pop: -0.03, cohesion: -6, food: 6 } },
-      watch('Many starve before the thaw.', { food: -12, pop: -0.1, stability: -6 }),
+      watch('Many starve before the thaw.', { food: -8, pop: -0.06, stability: -4 }),
     ],
   },
   {
-    id: 'sky-fire', era: [0, 10], title: 'The Burning Sky', tags: ['sky', 'faith'], repeat: 8,
+    id: 'sky-fire', era: [0, 10], title: 'The Burning Sky', tags: ['sky', 'faith'], repeat: 20,
     req: { pressure: { omen: 0.35 } }, weightBy: { omen: 6 },
     text: 'The suns draw near each other and the night sky fills with curtains of green and red fire.',
     choices: [
@@ -44,7 +46,7 @@ const stress = [
     ],
   },
   {
-    id: 'sun-cult', era: [0, 9], title: 'The Cult of the Approach', tags: ['faith', 'politics'], repeat: 15,
+    id: 'sun-cult', era: [0, 9], title: 'The Cult of the Approach', tags: ['faith', 'politics'], repeat: 35,
     req: { pressure: { omen: 0.5 } }, weightBy: { omen: 4 },
     text: 'A movement grows that worships {sunB} as a coming judge, and demands sacrifices to slow its approach.',
     choices: [
@@ -100,10 +102,16 @@ const collapse = {
     { id: 'preserve', label: 'Hide the knowledge where it will be found again', hint: 'A shorter dark age.', cost: 2,
       text: 'The dark age comes, but in a sealed vault the essentials of learning survive.',
       effects: { regress: 1, stability: 25, pop: -0.2, knowledge: -4, progress: 0.4 } },
-    watch('Cities empty. Writing and skills are lost. The {people} begin again, poorer and fewer.',
-      { regress: 1, stability: 25, cohesion: 10, pop: -0.3, knowledge: -15 }),
+    watch('Cities empty. Writing and skills are lost. The {people} begin again, poorer and fewer.', null, {
+      outcomes: [
+        { w: 1, text: 'Cities empty. Writing and skills are lost. The {people} begin again, poorer and fewer.', effects: { regress: 1, stability: 25, cohesion: 10, pop: -0.3, knowledge: -15 } },
+        { w: 1, scale: { knowledge: 0.02 }, text: 'Years of chaos, then a hard-won peace. Much is lost, but not the knowledge of how to rebuild.', effects: { stability: 25, cohesion: 8, pop: -0.2, knowledge: -6, progress: -0.2 } },
+      ] }),
   ],
 };
 
-export const EVENTS = [...ancient, ...classical, ...modern, ...stress, collapse];
+// Real-history events come first so that milestones are checked in chronological order.
+const earth = [...earthChina, ...earthWorld].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+export const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
+export const TRACK = earth; // real-history events in date order
 export const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

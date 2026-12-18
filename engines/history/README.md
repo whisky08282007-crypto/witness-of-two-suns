@@ -1,8 +1,7 @@
 # Two suns: history, relics and minds (design + module notes)
 
-Checkpoint of 2026-12-18. Status: the history engine, ~100 events and the relic system run headless
-(`node test/sim.mjs`). The NPC mind system, historical figures, item catalog and the game adapter are
-designed below but not yet written.
+Status 2026-12-18: engine, generic events, real-history track (ancient China to 1919), historical figures,
+relics, items, NPC minds and the game adapter are written and tested headless. Plain ES modules, no dependencies.
 
 ## 1. History engine (`src/history/`, written)
 
@@ -51,50 +50,62 @@ lists what a fallen civ can pass on.
 Each relic carries an `item` block for the 3D interaction system: material, massKg, size (m), durability,
 verbs (wield, read, copy, fire, dismantle, charge in sunlight...) and state such as ammo, charges, battery.
 
-## 3. Item and tech catalog (to write)
+## 3. Real-history track (`events/earth-china.js`, `events/earth-world.js`, written)
 
-Same `item` shape for every era's technology, so anything the player sees can be picked up and used:
-`{ id, name, era, material, massKg, size, durability, verbs, requires (flags), produces (flags),
-states }`. Examples per era: hand axe, fire drill, sickle, plough, clay tablet, bronze sword, chariot,
-coin, scroll, astrolabe, printing press, musket, steam engine, telegraph, radio, rifle, reactor fuel rod,
-computer, satellite. Verbs map to game interactions; `produces` lets using an item nudge history
-(e.g. showing a plough to farmers raises food and can set a flag).
+Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 76 events from Yu and the
+flood (c. 2100 BCE) to the Treaty of Versailles (1919), 41 Chinese and 35 from the wider world, ending before the
+rise of Hitler. Each event has a real date, a `source` note (primary record and/or standard modern study), and a
+default choice "Let it happen as recorded" that reproduces what happened. Other choices are interventions.
+Each era maps onto a calendar span (`ERAS[i].dates`), so era progress gives a historical year
+(`getState().historicalYear`). A chronology cursor fires track events strictly in date order once that year is
+reached, waiting while one is still open; chained events (e.g. the First Emperor's death -> Chen Sheng's revolt
+-> Liu Bang) only happen if the earlier choice went the recorded way, so interventions create alternate
+histories. Tests: all 76 fire in order with no interventions; intervening prunes the chains (`test/earth.mjs`).
+Generic events that duplicate real ones are hidden on this track (`notTrack: ['earth']`).
 
-## 4. Historical figures (to write)
+## 4. Historical figures (`figures.js`, written)
 
-Major events get a **figure** with a profile drawn from the real personality pattern behind it, under
-an original name: the conqueror who will not stop (Alexander-like), the general who crosses the river
-(Caesar-like), the lawgiver, the reforming emperor, the zealot, the revolutionary who crowns himself,
-the demagogue, the cautious scientist. Profile: traits (ambition, cruelty, piety, caution, curiosity,
-pride on 0..1), an **agenda** (ordered goals that become their default choices in events) and pressure
-points (what can turn them: an omen, a lost battle, a relic, a mentor). If the witness does nothing, the
-figure follows the agenda and history rhymes with ours; interventions or a relic can push them off it.
-Figures are tied to events through `figure: 'conqueror'` and their traits scale outcome weights.
+44 profiles (Yu, Duke of Zhou, Confucius, Laozi, Sun Tzu, Shang Yang, Qin Shi Huang, Liu Bang, Emperor Wu, Cai
+Lun, Cao Cao, Sui Yangdi, Taizong, Wu Zetian, An Lushan, Bi Sheng, Genghis, Kublai, Zheng He, Yongle, Kangxi,
+Qianlong, Lin Zexu, Hong Xiuquan, Cixi, Sun Yat-sen, Hammurabi, Ashoka, Alexander, Caesar, Constantine,
+Gutenberg, Columbus, Luther, Galileo, Watt, Napoleon, Darwin, Lincoln, Meiji, Bismarck, Princip, Lenin, Wilson).
+Each has traits (ambition, ruthlessness, piety, caution, curiosity, pride, charisma, 0..1), an agenda (what they
+did) and levers (what could have turned them). An event with `figure` defaults to the agenda; when the witness
+meddles, outcome weights use the figure's traits (`trait: { pride: 1.5 }`), so a proud Caesar usually crosses
+the Rubicon anyway.
 
-## 5. NPC minds (to write)
+## 5. Items (`items.js`, written)
 
-Ordinary people stay emergent and unscripted. Each NPC: needs (hunger, safety, warmth, belonging,
-meaning), mood (valence, arousal), personality (big-five-like, 0..1), beliefs (weights on concepts like
-the suns are gods, the ruler is just, the world will end, learning is good; set by era, faith, events
-they lived through), and memories (event id, emotion, salience, decaying over time).
-Thoughts are generated, not scripted: each tick an NPC picks the most salient thing (a need, a recent
-memory, a belief under strain, something in view such as an item or the sky) and fills a grammar
-whose vocabulary depends on era and personality, so the same worry sounds different in the Wandering
-and the Atomic Age. Optional LLM hook: `mind.describe()` returns a compact prompt (needs, mood, beliefs,
-top memories, era) for an external model to voice, with the grammar as the offline fallback.
-Interface sketch: `createMinds({ seed })`, `minds.spawn(n, civState)`, `minds.tick(dt, civState, events)`,
-`minds.thoughtsNear(position)`, `minds.react(npcId, stimulus)`.
+53 items from hand axe to biplane, each with material, mass, size, durability, flammability, verbs from a shared
+vocabulary (wield, fire, read, plant, wind, look-through...), state (ammo, charge, fuel), what it needs and
+teaches, small `onUse` effects and a source. `perceive(item, era)` says how people see it (familiar, advanced,
+wondrous, divine). `civ.useItem(itemId, verb)` applies it: familiar or advanced items can teach their flags;
+wondrous or divine ones mostly raise faith.
 
-## 6. Game adapter (to write)
+## 6. NPC minds (`minds.js`, written)
 
-The game (`two-suns/repo/`, plain scripts on `W2S`) expects from `src/history.js`: `makeCiv(n)`,
-`tickCiv(civ, env, dt)` -> null|'silent'|'departed'|'collapse', `nextEvent`, `choicesFor`, `choose(civ, ev,
-i, influence)` -> {text, bad, cost, title, label}, and helpers. Env there is `{flux, severity, t, atm,
-tempC}`. Plan: a `history-adapter.js` that maps flux/tempC -> insolation/tempAnomaly, atm -> atmosphereLoss,
-wraps this engine in that contract, and a build step that turns these modules into one plain script.
+Ordinary people are emergent. Each has a role from their era, big-five-like personality, six needs that follow
+the civilization's stats and the suns, mood, six beliefs (suns are divine, ruler is just, the end is near,
+learning is good, strangers are dangerous, fate is fixed) and decaying memories of events they lived through.
+`think(id)` picks a topic by salience (a need, a memory, a belief, the sky, idle musing) and fills a grammar whose
+words change by era ("millet" and "the emperor", or "canned beans" and "the government"). `react(id, {kind:
+'item', itemId})` gives reactions to anachronistic objects. `describe(id)` returns a compact prompt for an
+optional language model, and `thinkVoiced(id)` uses `opts.voice(prompt)` with the grammar as fallback.
+See `node test/minds.mjs`.
 
-## Tuning notes from the first runs
+## 7. Game adapter and plain-script build (written)
 
-Calm runs reach the Space Age in about 14,000 to 19,000 years and often end in exodus; one ended in
-atomic war. Constant heavy stress keeps a civ in the Wandering (likely too harsh), and one calm seed
-stalled in Iron and Empire. Both need a look.
+`adapter.js` implements the game's `W2S.history` contract on top of this engine (makeCiv, tickCiv, nextEvent,
+choicesFor, choose, findEvent, skyEvent, fx, severity, earthYear, fmtY, eraOf, esc), keeping the civ a plain
+object with K, pop (millions), stab, res, year, flags, done, acts, log. The engine state is mirrored in
+`civ.hist`, so a civ restored from JSON revives. Only key events (real-history, big, relics) open a panel; the
+rest play out as recorded into the chronicle (`setModal('all')` to change). `skyEvent('hot'|'cold')` fires the
+matching stress event. Relics: set `civ.relic` (the game's relics.apply does) and the engine introduces it.
+
+`node tools/build-plain.mjs` writes `dist/history-plain.js` (no modules), which sets `W2S.historyEngine` and
+`W2S.history`. To use it, load it in place of `src/history.js`. `node test/adapter.mjs` drives it like main.js.
+
+## Tests
+
+`node test/sim.mjs` (generic runs, determinism, save/restore), `node test/earth.mjs` (real-history order),
+`node test/minds.mjs` (NPC thoughts), `node test/adapter.mjs` (game contract, after building).

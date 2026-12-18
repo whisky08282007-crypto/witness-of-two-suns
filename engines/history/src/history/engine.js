@@ -5,8 +5,10 @@
 import { createRng } from './rng.js';
 import { makeNames, leaderName, fill } from './names.js';
 import { ERAS, STAT_KEYS } from './eras.js';
-import { EVENTS, EVENT_INDEX } from './events/index.js';
+import { EVENTS, EVENT_INDEX, TRACK } from './events/index.js';
 import { RELICS, relicEventsFor } from './relics.js';
+import { FIGURES } from './figures.js';
+import { ITEMS, perceive } from './items.js';
 
 const MAX_PENDING = 4;
 const MAX_INFLUENCE = 10;
@@ -26,6 +28,7 @@ export function createHistory(opts = {}) {
   const names = { ...makeNames(rng), ...(opts.names || {}) };
   const state = {
     version: 1,
+    track: opts.track ?? 'earth', // 'earth' = real-history track with real figures; 'myth' = generic events only
     seed,
     names,
     leader: leaderName(rng),
@@ -50,6 +53,8 @@ export function createHistory(opts = {}) {
     peakPopulation: 3000,
     interventions: 0,
     relics: [],           // { id, year, eraAtArrival, status }
+    trackCursor: 0,       // next index into TRACK (real-history events in date order)
+    unlocked: {},         // chained track events unlocked by an earlier choice
     lastEnv: {},
     uid: 0,
     rngState: 0,
@@ -116,6 +121,8 @@ function wrap(state, rng, opts) {
     }
     for (const id of fx.endMods || []) state.mods = state.mods.filter((x) => x.id !== id);
     for (const n of fx.next || []) {
+      const nd = EVENT_INDEX[n.id];
+      if (nd?.track && nd.date !== undefined) { if (n.p === undefined || rng.chance(n.p)) state.unlocked[n.id] = true; continue; }
       if (n.p !== undefined && !rng.chance(n.p)) continue;
       const [a, b] = n.inBeats || [1, 5];
       state.scheduled.push({ id: n.id, at: state.year + rng.range(a, b) * beat(), from: ctx.eventId });
@@ -128,6 +135,9 @@ function wrap(state, rng, opts) {
   // ---------- events ----------
   function eligible(def, p, { forced = false } = {}) {
     if (def.relic) return false; // relic events are only fired through the relic system
+    if (def.track && def.track !== state.track) return false;
+    if (def.track && !forced) return false; // track events fire only through the chronology cursor
+    if (def.notTrack && def.notTrack.includes(state.track)) return false;
     const [lo, hi] = def.era || [0, ERAS.length - 1];
     if (state.eraIndex < lo || state.eraIndex > (hi ?? lo)) return false;
     if (def.chained && !forced) return false;
@@ -175,6 +185,8 @@ function wrap(state, rng, opts) {
 
   function fire(def, source = 'random', extra = {}) {
     const v = { ...vars(), ...(extra.vars || {}) };
+    const fig = def.figure ? FIGURES[def.figure] : null;
+    if (fig) { v.figure = fig.name; v.figureTitle = fig.title; }
     const choices = def.choices.filter(choiceAvailable);
     const defaultId = def.default || choices[choices.length - 1].id;
     const inst = {
@@ -190,6 +202,8 @@ function wrap(state, rng, opts) {
       source,
       vars: v,
       relic: extra.relic,
+      date: def.date,
+      figure: fig ? { id: fig.id, name: fig.name, title: fig.title, traits: fig.traits, agenda: fig.agenda } : null,
       defaultChoice: defaultId,
       choices: choices.map((c) => ({
         id: c.id,
@@ -228,7 +242,7 @@ function wrap(state, rng, opts) {
     let fx = choice.effects;
     let outcomeId = choice.id;
     if (choice.outcomes) {
-      const o = rng.weighted(choice.outcomes, (o) => outcomeWeight(o));
+      const o = rng.weighted(choice.outcomes, (o) => outcomeWeight(o, inst));
       text = o.text ?? text;
       fx = o.effects;
       if (o.id) outcomeId = o.id;
@@ -252,6 +266,8 @@ function wrap(state, rng, opts) {
       text: filled,
       intervened: byWitness,
       big: inst.big,
+      date: inst.date,
+      figure: inst.figure?.id,
     };
     state.timeline.push(entry);
     out && out.resolved.push(entry);
@@ -259,8 +275,10 @@ function wrap(state, rng, opts) {
     return entry;
   }
 
-  function outcomeWeight(o) {
+  function outcomeWeight(o, inst) {
     let w = o.w ?? 1;
+    // Personality of the historical figure involved: trait 0..1, coefficient scales the swing.
+    if (o.trait && inst?.figure) for (const k in o.trait) w *= Math.max(0.05, 1 + o.trait[k] * ((inst.figure.traits[k] ?? 0.5) - 0.5) * 2);
     if (o.scale) for (const k in o.scale) w *= Math.max(0.05, 1 + o.scale[k] * (state.stats[k] - 50));
     if (o.ifFlag) for (const f in o.ifFlag) if (has(f)) w *= o.ifFlag[f];
     if (o.ifPressure && state._p) for (const k in o.ifPressure) w *= 1 + o.ifPressure[k] * (state._p[k] || 0);
@@ -317,6 +335,12 @@ function wrap(state, rng, opts) {
       if (gap > 0) bonus += Math.min(0.6, 0.12 * gap) * (rd.pace ?? 1);
     }
     return bonus;
+  }
+
+  // Calendar year on the real-history track, from era and progress.
+  function histYear() {
+    const [a, b] = era().dates;
+    return a + (b - a) * Math.min(1, state.progress);
   }
 
   // ---------- era changes, collapse, end ----------
@@ -414,7 +438,7 @@ function wrap(state, rng, opts) {
     // Environment harm.
     const heat = p.heat * mitigated('heat'), cold = p.cold * mitigated('cold');
     const tidal = p.tidal * mitigated('tidal'), sky = p.sky * mitigated('sky');
-    addStat('food', -(heat * 6 + cold * 6 + tidal * 2 + sky * 8) * db);
+    addStat('food', -(heat * 4 + cold * 4 + tidal * 1.5 + sky * 8) * db);
     addStat('health', -(heat * 2 + cold * 1.5 + sky * 5) * db);
     addStat('stability', -(Math.max(heat, cold, tidal) * 2.5 + p.omen * 1 + sky * 4) * db);
     addStat('faith', (p.omen * 1.5 + Math.max(heat, cold) * 1) * db);
@@ -426,7 +450,7 @@ function wrap(state, rng, opts) {
       food: 55, health: 40 + i * 4, stability: 50, knowledge: 15 + i * 7, cohesion: 50,
       faith: Math.max(20, 60 - Math.max(0, i - 4) * 5), ecology: i < 6 ? 80 : Math.max(25, 80 - (i - 5) * 9),
     };
-    for (const k of STAT_KEYS) addStat(k, (base[k] - state.stats[k]) * 0.03 * Math.min(db, 10));
+    for (const k of STAT_KEYS) addStat(k, (base[k] - state.stats[k]) * Math.min(0.6, 0.08 * db));
 
     // Population (logistic) plus famine and suffocation deaths.
     const e = era();
@@ -441,9 +465,9 @@ function wrap(state, rng, opts) {
     // Progress through the era.
     const s = state.stats;
     let pace = 1 + (s.knowledge - base.knowledge) / 60 + (s.stability - 50) / 150 + (s.cohesion - 50) / 300 - Math.max(0, s.faith - 70) / 200;
-    pace = clamp(pace, 0.2, 3) * (1 - 0.6 * p.stress) + relicPace();
+    pace = clamp(pace, 0.2, 3) * (1 - 0.4 * p.stress) + relicPace();
     for (const m of state.mods) if (m.pace) pace *= m.pace;
-    state.progress += (h / e.typicalYears) * Math.max(0.05, pace);
+    state.progress += (h / e.typicalYears) * Math.max(0.35, pace);
 
     // Scheduled follow-ups and relic events.
     const due = state.scheduled.filter((x) => x.at <= state.year);
@@ -453,6 +477,18 @@ function wrap(state, rng, opts) {
       if (d.relic) { fireRelicEvent(d.relic, d.kind); continue; }
       const def = EVENT_INDEX[d.id];
       if (def && eligible(def, p, { forced: true })) fire(def, 'cascade');
+    }
+
+    // Real-history chronology: fire every track event whose date has been reached, in order.
+    if (state.track !== 'myth') {
+      const hy = histYear();
+      // Wait while a track event is still open, so its outcome can unlock or block the next ones.
+      while (state.alive && state.trackCursor < TRACK.length && TRACK[state.trackCursor].date <= hy && !state.pending.some((x) => x.source === 'history')) {
+        const def = TRACK[state.trackCursor++];
+        if (def.track !== state.track || state.fired[def.id] !== undefined) continue;
+        if (def.chained && !state.unlocked[def.id]) continue;
+        if (eligible(def, p, { forced: true })) fire(def, 'history');
+      }
     }
 
     // Random events.
@@ -481,6 +517,13 @@ function wrap(state, rng, opts) {
 
     // Era advance (with gate events).
     if (state.progress >= 1) {
+      // Milestones: real-history events that must play out before this era can end (in data order).
+      const ms = EVENTS.find((d) => d.milestone && (d.era?.[1] ?? d.era?.[0]) === state.eraIndex && state.fired[d.id] === undefined && eligible(d, p, { forced: true }));
+      if (ms) {
+        if (!state.pending.some((x) => x.id === ms.id)) fire(ms, 'milestone');
+        state.progress = Math.min(state.progress, 1.2);
+        return;
+      }
       if (e.gate && !has(e.gate)) {
         if (!state.pending.some((x) => x.id === e.gateEvent) && !state.scheduled.some((x) => x.id === e.gateEvent)) {
           const g = EVENT_INDEX[e.gateEvent];
@@ -523,6 +566,8 @@ function wrap(state, rng, opts) {
       return {
         year: Math.round(state.year),
         age: Math.round(state.year - state.startYear),
+        historicalYear: Math.round(histYear()), // calendar year on the real-history track (negative = BCE)
+        track: state.track,
         names: { ...state.names },
         leader: state.leader,
         era: { id: e.id, name: e.name, index: e.index, blurb: e.blurb, progress: Math.min(1, state.progress) },
@@ -556,6 +601,48 @@ function wrap(state, rng, opts) {
     },
 
     introduceRelic,
+
+    // Apply an effect object directly (small nudges from the game's own actions). Same shape as event effects.
+    applyNudge(fx) {
+      out = { events: [], resolved: [], eraChanged: null, ended: null };
+      applyEffects(fx, { eventId: 'nudge' });
+      const r = out; out = null;
+      state.rngState = rng.state;
+      return r;
+    },
+
+    // Fire a specific event now (e.g. a sky crisis detected by the physics side). Returns the pending event.
+    trigger(id) {
+      const def = EVENT_INDEX[id];
+      if (!def || !state.alive) return null;
+      out = { events: [], resolved: [], eraChanged: null, ended: null };
+      const inst = fire(def, 'external');
+      out = null;
+      state.rngState = rng.state;
+      return state.pending.some((e) => e.uid === inst.uid) ? publicEvent(inst) : null;
+    },
+
+    // The witness (or an NPC) uses or shows an item. Effects depend on how anachronistic it is.
+    useItem(itemId, verb) {
+      const it = ITEMS[itemId];
+      if (!it || !state.alive) return { ok: false };
+      const how = perceive(itemId, state.eraIndex);
+      const base = it.onUse?.[verb] || {};
+      const fx = { ...base };
+      const learned = [];
+      if (how === 'advanced' || how === 'familiar') {
+        const chance = how === 'familiar' ? 0.5 : clamp(0.15 + state.stats.knowledge / 200, 0, 0.6);
+        for (const f of it.teaches || []) if (!has(f) && (it.needs || []).every(has) && rng.chance(chance)) learned.push(f);
+        if (how === 'advanced') for (const k in base) fx[k] = base[k] * 1.5;
+      } else {
+        fx.faith = (fx.faith || 0) + (how === 'divine' ? 5 : 3);
+        fx.knowledge = (fx.knowledge || 0) + (how === 'wondrous' ? 2 : 0);
+      }
+      fx.flags = learned;
+      applyEffects(fx, { eventId: 'item:' + itemId });
+      state.rngState = rng.state;
+      return { ok: true, perceived: how, learned, effects: fx };
+    },
     end(cause = 'unknown') {
       out = { events: [], resolved: [], eraChanged: null, ended: null };
       endCiv(cause);
@@ -574,7 +661,7 @@ function wrap(state, rng, opts) {
 
 function publicEvent(inst) {
   return {
-    uid: inst.uid, id: inst.id, title: inst.title, text: inst.text, big: inst.big, tags: inst.tags,
+    uid: inst.uid, id: inst.id, date: inst.date, figure: inst.figure, title: inst.title, text: inst.text, big: inst.big, tags: inst.tags,
     era: inst.era, year: Math.round(inst.year), deadline: Math.round(inst.deadline * 10) / 10,
     choices: inst.choices.map((c) => ({ ...c })), defaultChoice: inst.defaultChoice,
   };

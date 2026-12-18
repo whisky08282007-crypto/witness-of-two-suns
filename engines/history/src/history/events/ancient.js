@@ -37,7 +37,7 @@ export default [
     ],
   },
   {
-    id: 'megafauna', era: [0, 1], title: 'The Last Giants', tags: ['ecology'], repeat: 30,
+    id: 'megafauna', era: [0, 1], title: 'The Last Giants', tags: ['ecology'], repeat: 60,
     text: 'The great shaggy beasts that fed the {people} for a thousand winters are growing scarce. Hunters push them harder each season.',
     choices: [
       { id: 'restraint', label: 'Teach the hunters to spare the young', hint: 'Slower, sustainable hunting.', cost: 2,
@@ -61,7 +61,7 @@ export default [
     ],
   },
   {
-    id: 'great-migration', era: [0, 1], title: 'The Long Walk', tags: ['migration'], repeat: 25, weightBy: { cold: 5, heat: 4 },
+    id: 'great-migration', era: [0, 1], title: 'The Long Walk', tags: ['migration'], repeat: 40, weightBy: { cold: 5, heat: 4 },
     text: 'The land that fed the {people} is failing. Elders speak of green country beyond the mountains, toward {sunB}.',
     choices: [
       { id: 'lead', label: 'Show them the pass through the mountains', hint: 'A safer crossing.', cost: 2,
@@ -118,7 +118,7 @@ export default [
       { id: 'watch', label: 'Only watch', hint: 'They may or may not notice.',
         outcomes: [
           { w: 1, scale: { knowledge: 0.02 }, text: 'She notices, and remembers, and tries again. Farming begins.', effects: { flags: ['agriculture'], food: 4 } },
-          { w: 1, text: 'The band moves on before harvest. The secret waits for another season.', effects: { progress: -0.3 } },
+          { w: 1, text: 'The band moves on before harvest. The secret waits for another season.', effects: { progress: -0.08 } },
         ] },
     ],
   },
@@ -235,12 +235,12 @@ export default [
       { id: 'watch', label: 'Only watch', hint: 'Writing may be kept secret by priests.',
         outcomes: [
           { w: 1, scale: { knowledge: 0.02 }, text: 'The idea spreads from city to city.', effects: { flags: ['writing'], knowledge: 6 } },
-          { w: 1, text: 'The priests keep the secret to themselves for another century.', effects: { flags: ['writing'], knowledge: 2, progress: -0.2, faith: 4 } },
+          { w: 1, text: 'The priests keep the secret to themselves for another century.', effects: { flags: ['writing'], knowledge: 2, progress: -0.1, faith: 4 } },
         ] },
     ],
   },
   {
-    id: 'law-code', era: [2, 3], title: 'The Laws on the Pillar', tags: ['politics'], req: { flags: ['writing'] },
+    id: 'law-code', notTrack: ['earth'], era: [2, 3], title: 'The Laws on the Pillar', tags: ['politics'], req: { flags: ['writing'] },
     text: '{leader} of {city} orders the laws carved on a black stone pillar in the market so that no judge can change them.',
     choices: [
       { id: 'mercy', label: 'Whisper mercy into the laws', hint: 'Fair law.', cost: 2,
@@ -290,7 +290,7 @@ export default [
     ],
   },
   {
-    id: 'sea-peoples', era: [2, 3], title: 'Raiders from the Sea', tags: ['war', 'collapse'], big: true, weightBy: { heat: 3, cold: 3, tidal: 3 },
+    id: 'sea-peoples', notTrack: ['earth'], era: [2, 3], title: 'Raiders from the Sea', tags: ['war', 'collapse'], big: true, weightBy: { heat: 3, cold: 3, tidal: 3 },
     statWeight: { cohesion: -1 },
     text: 'Drought has driven whole peoples onto the sea. Their ships appear without warning, and the coastal cities of the {people} burn one after another.',
     choices: [
