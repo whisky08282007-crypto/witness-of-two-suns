@@ -3,7 +3,7 @@
 // Exposes W2S.physics. See DESIGN.md for the contract.
 (function (W2S) {
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const SUN = ['gold sun', 'ember sun'];
   const SUNCOL = [[255, 214, 120], [255, 112, 80]];
   const SOFT = 1e-4;          // gravitational softening (squared length)
@@ -16,43 +16,49 @@
     return { xA: -ra * mB / M, xB: ra * mA / M, vA: -v * mB / M, vB: v * mA / M };
   }
 
+  const sun = (m, x, vy) => ({ m, x, y: 0, z: 0, vx: 0, vy, vz: 0 });
+  // Planet on a circular orbit of radius r around (cx, 0, 0) moving with vy0, tilted by inc about the x axis.
+  const planet = (cx, vy0, r, ang, vp, inc) => ({
+    m: 3e-6,
+    x: cx + r * Math.cos(ang), y: r * Math.sin(ang) * Math.cos(inc), z: r * Math.sin(ang) * Math.sin(inc),
+    vx: -vp * Math.sin(ang), vy: vy0 + vp * Math.cos(ang) * Math.cos(inc), vz: vp * Math.cos(ang) * Math.sin(inc),
+  });
+
   // Random system. 'S' = wide pair, planet orbits the gold sun. 'P' = close pair, planet orbits both.
   function rawSystem() {
-    const fam = Math.random() < 0.7 ? 'S' : 'P', mA = 1, mB = rnd(0.35, 0.9);
+    const fam = Math.random() < 0.7 ? 'S' : 'P', mA = 1, mB = rnd(0.35, 0.9), inc = rnd(0, 0.35);
     let b, desc;
     if (fam === 'S') {
       const a = rnd(2.9, 4.2), e = rnd(0.05, 0.45), q = binary(mA, mB, a, e);
       const r = rnd(0.85, 1.1), ang = rnd(0, 6.2832), vp = Math.sqrt(mA / r);
-      b = [{ m: mA, x: q.xA, y: 0, vx: 0, vy: q.vA }, { m: mB, x: q.xB, y: 0, vx: 0, vy: q.vB },
-        { m: 3e-6, x: q.xA + r * Math.cos(ang), y: r * Math.sin(ang), vx: -vp * Math.sin(ang), vy: q.vA + vp * Math.cos(ang) }];
-      desc = `Wide pair · the planet circles the gold sun · eccentricity ${e.toFixed(2)}`;
+      b = [sun(mA, q.xA, q.vA), sun(mB, q.xB, q.vB), planet(q.xA, q.vA, r, ang, vp, inc)];
+      desc = `Wide pair · the planet circles the gold sun · eccentricity ${e.toFixed(2)} · tilt ${(inc * 57.3).toFixed(0)}°`;
     } else {
       const a = rnd(0.6, 1.0), e = rnd(0, 0.4), q = binary(mA, mB, a, e), M = mA + mB;
       const r = rnd(1.8, 2.6) * a, ang = rnd(0, 6.2832), vp = Math.sqrt(M / r) * rnd(0.96, 1.03);
-      b = [{ m: mA, x: q.xA, y: 0, vx: 0, vy: q.vA }, { m: mB, x: q.xB, y: 0, vx: 0, vy: q.vB },
-        { m: 3e-6, x: r * Math.cos(ang), y: r * Math.sin(ang), vx: -vp * Math.sin(ang), vy: vp * Math.cos(ang) }];
-      desc = `Close pair · the planet circles both suns · eccentricity ${e.toFixed(2)}`;
+      b = [sun(mA, q.xA, q.vA), sun(mB, q.xB, q.vB), planet(0, 0, r, ang, vp, inc)];
+      desc = `Close pair · the planet circles both suns · eccentricity ${e.toFixed(2)} · tilt ${(inc * 57.3).toFixed(0)}°`;
     }
     b[0].r = 0.1; b[1].r = 0.1 * Math.pow(mB, 0.8);
     for (const s of [b[0], b[1]]) s.strip = STRIP * s.r;
-    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0] };
+    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0], atm: 1, loss: 0, inc };
     S.norm = 1 / fluxRaw(S);
     return S;
   }
 
   function fluxRaw(S) {
     const [A, B, p] = S.b;
-    return 1 / ((p.x - A.x) ** 2 + (p.y - A.y) ** 2) + S.LB / ((p.x - B.x) ** 2 + (p.y - B.y) ** 2);
+    return 1 / dist(p, A) ** 2 + S.LB / dist(p, B) ** 2;
   }
   // Sunlight on the planet relative to its starting value (1 = baseline).
   const flux = S => S.norm * fluxRaw(S);
 
   function acc(b) {
-    for (const p of b) { p.ax = 0; p.ay = 0; }
+    for (const p of b) { p.ax = 0; p.ay = 0; p.az = 0; }
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
-      const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y, d2 = dx * dx + dy * dy + SOFT, inv = 1 / (d2 * Math.sqrt(d2));
-      b[i].ax += dx * inv * b[j].m; b[i].ay += dy * inv * b[j].m;
-      b[j].ax -= dx * inv * b[i].m; b[j].ay -= dy * inv * b[i].m;
+      const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y, dz = b[j].z - b[i].z, d2 = dx * dx + dy * dy + dz * dz + SOFT, inv = 1 / (d2 * Math.sqrt(d2));
+      b[i].ax += dx * inv * b[j].m; b[i].ay += dy * inv * b[j].m; b[i].az += dz * inv * b[j].m;
+      b[j].ax -= dx * inv * b[i].m; b[j].ay -= dy * inv * b[i].m; b[j].az -= dz * inv * b[i].m;
     }
   }
 
@@ -65,14 +71,41 @@
         if (S.dying) { S.dying.cause = 'collide'; S.dying.sun = i; p.gone = i + 1; }
         return 'collide' + i;
       }
-      if (d < b[i].strip) {
-        const o = b[1 - i], ai = b[i].m / (d * d), ao = o.m / dist(p, o) ** 2;
-        return (ao / ai > 0.25 ? 'shear' : 'strip') + i;
-      }
     }
-    const M = b[0].m + b[1].m, cx = (b[0].x * b[0].m + b[1].x * b[1].m) / M, cy = (b[0].y * b[0].m + b[1].y * b[1].m) / M;
-    if (Math.hypot(p.x - cx, p.y - cy) > VOID) return 'void';
+    // Tidal shear: both suns close enough that their tides together crack the crust.
+    const t0 = b[0].m / dist(p, b[0]) ** 3, t1 = b[1].m / dist(p, b[1]) ** 3;
+    if (t0 > 6 && t1 > 6) return 'shear' + (t0 > t1 ? 0 : 1);
+    // Atmosphere stripped below a quarter of its mass (see atmosphereTick): blame the sun doing most of the damage.
+    if (S.atm < 0.25 && !S.dying) return 'strip' + (dist(p, b[0]) / b[0].strip < dist(p, b[1]) / b[1].strip ? 0 : 1);
+    if (dist(p, bary(S)) > VOID) return 'void';
     return null;
+  }
+
+  const bary = S => { const [A, B] = S.b, M = A.m + B.m; return { x: (A.x * A.m + B.x * B.m) / M, y: (A.y * A.m + B.y * B.m) / M, z: (A.z * A.m + B.z * B.m) / M }; };
+
+  // Atmosphere: hydrodynamic stripping grows as (strip radius / distance)^6 near each sun, plus thermal escape
+  // when sunlight is extreme; slow volcanic outgassing refills it. Updates S.atm (1 = full) and S.loss (rate).
+  function atmosphereTick(S, dt) {
+    const p = S.b[2]; if (p.gone) return;
+    let loss = 0;
+    for (let i = 0; i < 2; i++) loss += 0.5 * (S.b[i].strip / dist(p, S.b[i])) ** 6;
+    const f = flux(S); if (f > 4) loss += 0.01 * (f - 4);
+    S.loss = loss;
+    S.atm = Math.min(1, S.atm * Math.exp(-loss * dt) + 0.002 * dt);
+  }
+  // Surface temperature in °C: equilibrium temperature scaled by sunlight plus greenhouse warming from the air.
+  const tempC = S => 255 * Math.pow(Math.max(flux(S), 1e-6), 0.25) + 33 * S.atm - 273;
+  // Predict the future on a copy: returns sampled path and closest approach to each sun within T units.
+  function predict(S, T, samples = 200) {
+    const C = JSON.parse(JSON.stringify(S)); C.dying = null;
+    const path = [], close = [{ d: Infinity, t: 0 }, { d: Infinity, t: 0 }];
+    for (let k = 0; k < samples; k++) {
+      const c = advance(C, T / samples), p = C.b[2];
+      path.push([p.x, p.y, p.z]);
+      for (let i = 0; i < 2; i++) { const d = dist(p, C.b[i]) / C.b[i].strip; if (d < close[i].d) close[i] = { d, t: C.t - S.t }; }
+      if (c) return { path, close, end: c, at: C.t - S.t };
+    }
+    return { path, close, end: null };
   }
 
   // Advance T sim units with adaptive kick-drift-kick leapfrog. Returns a death cause or null.
@@ -82,11 +115,11 @@
     while (S.t < end) {
       const p = b[2], md = Math.min(dist(p, b[0]), dist(p, b[1]), dist(b[0], b[1]));
       const dt = Math.min(end - S.t, Math.max(2e-5, 0.005 * Math.min(1, md ** 1.5)));
-      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; q.x += q.vx * dt; q.y += q.vy * dt; }
+      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; q.vz += q.az * dt / 2; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
       acc(b);
-      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; }
+      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; q.vz += q.az * dt / 2; }
       S.t += dt;
-      if (p.gone) { const s = b[p.gone - 1]; p.x = s.x; p.y = s.y; p.vx = s.vx; p.vy = s.vy; }
+      if (p.gone) { const s = b[p.gone - 1]; p.x = s.x; p.y = s.y; p.z = s.z; p.vx = s.vx; p.vy = s.vy; p.vz = s.vz; }
       const c = checkDeath(S);
       if (c && !S.dying) return c;
     }
@@ -97,10 +130,12 @@
   function makeSystem() {
     for (let k = 0; k < 40; k++) {
       const S = rawSystem(), snap = JSON.stringify(S);
-      if (!advance(S, 120)) return JSON.parse(snap);
+      let ok = true;
+      for (let k2 = 0; k2 < 2400 && ok; k2++) { if (advance(S, 0.05)) ok = false; atmosphereTick(S, 0.05); }
+      if (ok) return JSON.parse(snap);
     }
     return rawSystem();
   }
 
-  W2S.physics = { SUN, SUNCOL, makeSystem, advance, flux, dist };
+  W2S.physics = { SUN, SUNCOL, makeSystem, advance, atmosphereTick, tempC, predict, flux, dist, bary };
 })(window.W2S = window.W2S || {});

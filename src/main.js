@@ -111,6 +111,7 @@
         continue;
       }
       const cause = advance(S, h);
+      W2S.physics.atmosphereTick(S, h);
       if (cause) {
         const kind = cause.replace(/\d$/, ''), sun = +cause.slice(-1);
         if (kind === 'void') { endCiv('void'); return; }
