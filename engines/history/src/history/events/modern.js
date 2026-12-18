@@ -145,7 +145,7 @@ export default [
     ],
   },
   {
-    id: 'radio', era: [7, 7], title: 'Voices on the Air', tags: ['discovery', 'culture'],
+    id: 'radio', notTrack: ['earth'], era: [7, 7], title: 'Voices on the Air', tags: ['discovery', 'culture'],
     text: 'Radio sets appear in every home. A single voice can now speak to the whole nation at once.',
     choices: [
       { id: 'free', label: 'Keep the airwaves free and varied', hint: 'Many voices.', cost: 1,

@@ -713,7 +713,7 @@ const ancient = [
         effects: { flags: ['agriculture'], food: 8, knowledge: 6 } },
       { id: 'watch', label: 'Only watch', hint: 'They may or may not notice.',
         outcomes: [
-          { w: 1, scale: { knowledge: 0.02 }, text: 'She notices, and remembers, and tries again. Farming begins.', effects: { flags: ['agriculture'], food: 4 } },
+          { w: 3, scale: { knowledge: 0.01 }, text: 'She notices, and remembers, and tries again. Farming begins.', effects: { flags: ['agriculture'], food: 4 } },
           { w: 1, text: 'The band moves on before harvest. The secret waits for another season.', effects: { progress: -0.08 } },
         ] },
     ],
@@ -830,7 +830,7 @@ const ancient = [
         effects: { flags: ['writing'], knowledge: 12, stability: 4 } },
       { id: 'watch', label: 'Only watch', hint: 'Writing may be kept secret by priests.',
         outcomes: [
-          { w: 1, scale: { knowledge: 0.02 }, text: 'The idea spreads from city to city.', effects: { flags: ['writing'], knowledge: 6 } },
+          { w: 3, scale: { knowledge: 0.01 }, text: 'The idea spreads from city to city.', effects: { flags: ['writing'], knowledge: 6 } },
           { w: 1, text: 'The priests keep the secret to themselves for another century.', effects: { flags: ['writing'], knowledge: 2, progress: -0.1, faith: 4 } },
         ] },
     ],
@@ -1413,7 +1413,7 @@ const modern = [
     ],
   },
   {
-    id: 'radio', era: [7, 7], title: 'Voices on the Air', tags: ['discovery', 'culture'],
+    id: 'radio', notTrack: ['earth'], era: [7, 7], title: 'Voices on the Air', tags: ['discovery', 'culture'],
     text: 'Radio sets appear in every home. A single voice can now speak to the whole nation at once.',
     choices: [
       { id: 'free', label: 'Keep the airwaves free and varied', hint: 'Many voices.', cost: 1,
@@ -3211,9 +3211,869 @@ const earthMideastAfrica = [
 return { earthMideastAfrica };
 })();
 
+/* ---- events/earth-china2.js ---- */
+const { earthChina2 } = (() => {
+// Real-history track: more of China, filling gaps between the events in earth-china.js.
+const E = earthEvent; const H = asItHappened;
+
+const earthChina2 = [
+  E({ id: 'cn2-tang-of-shang', date: -1600, tags: ['war', 'politics'],
+    title: 'Tang Overthrows the Xia',
+    text: 'Jie, last king of the Xia, is remembered as a tyrant who built a lake of wine. Tang, lord of the Shang, raises an army against him.',
+    source: 'Shiji ch. 2–3; Shangshu, "Tang Shi". The Xia remain archaeologically debated (Erlitou culture).',
+    choices: [
+      H('Tang defeats Jie at Mingtiao and founds the Shang dynasty. His victory becomes the first model of a just rebellion against a tyrant.', { stability: 6, flags: ['mandate-of-heaven'] }),
+    ] }),
+  E({ id: 'cn2-gonghe', date: -841, tags: ['politics'],
+    title: 'The Gonghe Regency',
+    text: 'King Li of Zhou has monopolised the forests and rivers, and he executes anyone who complains. The people of the capital rise and drive him out.',
+    source: 'Shiji ch. 4 and the Shiji chronological tables, which begin precise annual dating at 841 BCE; Guoyu, "Zhouyu".',
+    choices: [
+      H('Ministers rule jointly for fourteen years, the Gonghe regency. 841 BCE is the first year of Chinese history that can be dated exactly.', { stability: 4, flags: ['historiography'] }),
+    ] }),
+  E({ id: 'cn2-guan-zhong', date: -685, tags: ['politics', 'trade'],
+    title: 'Guan Zhong\'s Reforms',
+    text: 'Duke Huan of Qi appoints Guan Zhong as chancellor, the man who once shot an arrow at him. Guan proposes state monopolies on salt and iron and a standing army drawn from organised villages.',
+    source: 'Shiji ch. 62; Guanzi (compiled later); Analects 14.17.',
+    choices: [
+      H('Qi becomes the richest state and Duke Huan the first hegemon among the lords. Confucius later says that without Guan Zhong, "we would be wearing our hair loose like barbarians".', { food: 6, stability: 6, flags: ['money'] }),
+    ] }),
+  E({ id: 'cn2-changping', date: -260, tags: ['war'], big: true,
+    title: 'Changping',
+    text: 'Qin and Zhao have faced each other at Changping for three years. Zhao has replaced its cautious general with Zhao Kuo, a young man famous for knowing military texts by heart.',
+    source: 'Shiji ch. 73 (Bai Qi) and ch. 81 (Lian Po, Lin Xiangru); excavated mass graves at Gaoping (1995).',
+    choices: [
+      { id: 'lianpo', label: 'Keep the veteran Lian Po in command', hint: 'Zhao holds.', cost: 3,
+        text: 'Lian Po stays behind his walls. Qin\'s supplies run out first, and the balance of power holds.', effects: { stability: 4, flags: ['cn-no-unification'] } },
+      H('Zhao Kuo attacks and is surrounded. After 46 days without food, the Zhao army surrenders, and the Qin general Bai Qi has most of the prisoners killed, by tradition 400,000. No state can stand against Qin again.', { pop: -0.03, cohesion: -8, flags: ['cn-qin-rising'] }),
+    ] }),
+  E({ id: 'cn2-seven-states', date: -154, tags: ['war', 'politics'],
+    title: 'The Rebellion of the Seven States',
+    text: 'Han emperor Jing, advised by Chao Cuo, is cutting back the lands of the royal princes. Seven kingdoms led by Wu rise in revolt, demanding Chao Cuo\'s head.',
+    source: 'Shiji ch. 106 and ch. 101; Hanshu ch. 35.',
+    choices: [
+      H('The emperor has Chao Cuo executed in court robes; the rebels fight on anyway and are crushed within three months. The princes\' power is broken for good.', { stability: 8, flags: ['empire'] }),
+    ] }),
+  E({ id: 'cn2-wang-mang', date: 9, figure: 'wang-mang', tags: ['politics'], big: true,
+    title: 'Wang Mang\'s New Dynasty',
+    text: 'Wang Mang, a Confucian regent famous for his virtue, takes the throne from a child emperor and proclaims the Xin, the "New" dynasty. He plans to nationalise land and free slaves.',
+    source: 'Hanshu ch. 99; Bielenstein, "Wang Mang" in Cambridge History of China vol. 1.',
+    choices: [
+      { id: 'gradual', label: 'Have him reform slowly, with the landowners\' consent', hint: 'The reforms may stick.', cost: 3,
+        text: 'Land reform proceeds county by county. Xin survives its founder, and the poor gain real land.', effects: { food: 8, cohesion: 6, flags: ['land-reform'] } },
+      H('His reforms are imposed all at once and abandoned in chaos. Then the Yellow River changes course, flooding the north. The Red Eyebrows rise, and Wang Mang is killed in his palace in 23 CE. The Han is restored.', { stability: -12, pop: -0.1, food: -10 }),
+    ] }),
+  E({ id: 'cn2-yellow-turbans', date: 184, tags: ['war', 'faith'], big: true,
+    title: 'The Yellow Turbans',
+    text: 'Plague and famine stalk the Han, while eunuchs and in-laws fight over the court. A faith healer, Zhang Jue, preaches that "the Blue Heaven is dead; the Yellow Heaven will rise".',
+    source: 'Hou Hanshu ch. 71 and ch. 8; de Crespigny, Fire over Luoyang (2016).',
+    choices: [
+      { id: 'relief', label: 'Move the court to send grain instead of armies', hint: 'Defuse the revolt.', cost: 3,
+        text: 'Relief granaries open, and the movement loses its urgency. The Han limps on.', effects: { food: 6, stability: 6 } },
+      H('Hundreds of thousands rise across eight provinces. The revolt is crushed, but the generals who crushed it become warlords, and the Han never recovers.', { stability: -14, pop: -0.05, flags: ['warlords'] }),
+    ] }),
+  E({ id: 'cn2-feishui', date: 383, tags: ['war'],
+    title: 'The Battle of the Fei River',
+    text: 'Fu Jian of Former Qin has united the north and marches south with a huge army to end the Eastern Jin. "Our whips thrown into the river would stop its flow," he boasts.',
+    source: 'Jinshu ch. 114; Zizhi Tongjian ch. 105.',
+    choices: [
+      H('Asked to pull back so the Jin can cross, Fu Jian agrees, intending to strike them mid-river. The retreat turns into a rout; his army flees at "the sound of wind and the cry of cranes". North and south stay divided for two more centuries.', { cohesion: -4 }),
+    ] }),
+  E({ id: 'cn2-equal-field', date: 485, tags: ['politics'],
+    title: 'The Equal-Field System',
+    text: 'Northern Wei is ruled in practice by the Empress Dowager Feng. Wars have left land empty and peasants landless.',
+    source: 'Weishu ch. 110 (Treatise on Food and Money); Holmgren, "The Economic Foundations of Virtue" (1981).',
+    choices: [
+      H('Every adult is allotted land by the state, partly for life and partly hereditary. The system, inherited by Sui and Tang, feeds China for three centuries.', { food: 10, cohesion: 6, flags: ['land-reform'] }),
+    ] }),
+  E({ id: 'cn2-xuanzang', date: 645, tags: ['faith', 'exploration'],
+    title: 'The Pilgrim Returns',
+    text: 'Seventeen years ago the monk Xuanzang slipped across the frontier against imperial orders to seek Buddhist texts in India. Now he returns to Chang\'an with 657 scriptures, carried by twenty horses.',
+    source: 'Xuanzang, Great Tang Records on the Western Regions (646); Huili, Biography of the Tripitaka Master.',
+    choices: [
+      H('Emperor Taizong forgives him and funds his translation bureau. His travel record is still used by archaeologists in India, and inspires Journey to the West.', { faith: 6, knowledge: 6 }),
+    ] }),
+  E({ id: 'cn2-diamond-sutra', date: 868, tags: ['discovery', 'faith'],
+    title: 'The Diamond Sutra',
+    text: 'A man named Wang Jie pays for copies of the Diamond Sutra to be printed from woodblocks, "for universal free distribution", in honour of his parents.',
+    source: 'Diamond Sutra from Dunhuang Cave 17 (British Library, Or.8210/P.2), dated 11 May 868.',
+    choices: [
+      H('It is the oldest dated printed book in the world. It is sealed in a cave at Dunhuang, where it will be found in 1900.', { knowledge: 4, flags: ['woodblock-printing'] }),
+    ] }),
+  E({ id: 'cn2-huang-chao', date: 880, tags: ['war', 'collapse'], big: true,
+    title: 'Huang Chao Takes Chang\'an',
+    text: 'Huang Chao, a salt smuggler who failed the imperial examination, leads a rebel army across China. Now he takes the capital itself.',
+    source: 'Xin Tangshu ch. 225; Zizhi Tongjian ch. 252–256.',
+    choices: [
+      H('The Tang never recover. Chang\'an, once the greatest city in the world, is ruined. In 907 the dynasty ends, and China splits into the Five Dynasties and Ten Kingdoms.', { stability: -14, pop: -0.05 }),
+    ] }),
+  E({ id: 'cn2-cup-of-wine', date: 961, figure: 'song-taizu', tags: ['politics'],
+    title: 'A Cup of Wine',
+    text: 'Zhao Kuangyin was made emperor when his officers threw a yellow robe over him. He founded the Song. Now he invites his top generals to a banquet.',
+    source: 'Sima Guang, Sushui Jiwen; Song Shi ch. 250.',
+    choices: [
+      H('Over wine he asks them to retire to rich estates. They agree. Under the Song, scholar-officials command the armies, and no general seizes the throne for three centuries; but the army is weaker.', { stability: 10, flags: ['civilian-rule', 'cn-song'] }),
+    ] }),
+  E({ id: 'cn2-wang-anshi', date: 1069, figure: 'wang-anshi', tags: ['politics', 'trade'], big: true,
+    title: 'The New Policies',
+    text: 'The Song is rich but its treasury is empty. Chancellor Wang Anshi proposes state loans to farmers at planting time, paid labour instead of corvée, and local militias.',
+    source: 'Song Shi ch. 327; Wang Anshi, "Ten Thousand Word Memorial"; Smith, Taxing Heaven\'s Storehouse (1991).',
+    choices: [
+      { id: 'compromise', label: 'Bring Sima Guang and Wang Anshi to a compromise', hint: 'Reform that lasts.', cost: 3,
+        text: 'The best of the reforms survive and the worst are dropped. Song finances recover.', effects: { food: 6, stability: 6, flags: ['reform'] } },
+      H('The court splits into factions for fifty years. Reform and repeal follow each other until the state is paralysed, just as the Jurchen rise in the north.', { stability: -6, food: 4 }),
+    ] }),
+  E({ id: 'cn2-jingkang', date: 1127, tags: ['war', 'collapse'], big: true, req: { flags: ['cn-song'] },
+    title: 'The Jingkang Incident',
+    text: 'The Song allied with the Jurchen Jin to destroy the Liao. Now the Jin turn on the Song and besiege Kaifeng, the largest city on Earth.',
+    source: 'Song Shi ch. 23; Jinshi; Mote, Imperial China 900–1800 (1999).',
+    choices: [
+      { id: 'hold', label: 'Make the court fight instead of negotiating', hint: 'Kaifeng holds.', cost: 3,
+        text: 'The city\'s defenders hold out until relief armies arrive. The Song keep the north.', effects: { stability: 4 } },
+      H('Kaifeng falls. Two emperors and thousands of the court are carried north as captives. A prince escapes south and refounds the dynasty at Hangzhou.', { stability: -12, pop: -0.06, flags: ['southern-song'] }),
+    ] }),
+  E({ id: 'cn2-yue-fei', date: 1142, figure: 'yue-fei', tags: ['politics', 'war'], big: true, req: { flags: ['southern-song'] },
+    title: 'Twelve Gold Plaques',
+    text: 'General Yue Fei has beaten the Jin and is close to retaking Kaifeng. The emperor, guided by chancellor Qin Hui, wants peace, and sends twelve gold plaques in one day ordering him back.',
+    source: 'Song Shi ch. 365; Yue Ke, Jintuo Cuibian (by his grandson).',
+    choices: [
+      { id: 'advance', label: 'Let Yue Fei disobey and take Kaifeng', hint: 'The north is regained.', cost: 4,
+        outcomes: [
+          { w: 1, text: 'Yue Fei retakes Kaifeng. The Song are restored in the north, and the court has to forgive success.', effects: { stability: 8, cohesion: 8 } },
+          { w: 1, text: 'He marches on, but without supplies his army stalls. The court has him arrested anyway.', effects: { stability: -4 } },
+        ] },
+      H('Yue Fei obeys. He is imprisoned on a charge Qin Hui admits is "not necessarily" true, and executed. Peace is made at the price of the north. He becomes China\'s great symbol of loyalty.', { cohesion: -4, stability: 4 }),
+    ] }),
+  E({ id: 'cn2-hongwu', date: 1368, figure: 'hongwu', tags: ['politics', 'war'], big: true,
+    title: 'The Beggar Monk Emperor',
+    text: 'Zhu Yuanzhang lost his family to famine and plague and begged as a monk. Now, after leading the Red Turban rebels, he drives the Mongols out of Dadu (Beijing).',
+    source: 'Ming Shi ch. 1–3; Mote, Imperial China 900–1800; Hongwu\'s own "Placard of Instructions".',
+    choices: [
+      { id: 'mercy', label: 'Temper his suspicion of his own ministers', hint: 'No great purges.', cost: 3,
+        text: 'The founding generals and ministers live. The early Ming is less terrified and more capable.', effects: { stability: 6, knowledge: 4 } },
+      H('As the Hongwu Emperor he rebuilds agriculture and the census, abolishes the chancellorship, and in great purges executes tens of thousands of officials and their families.', { stability: 8, cohesion: -6, flags: ['cn-ming'] }),
+    ] }),
+  E({ id: 'cn2-tumu', date: 1449, tags: ['war'], req: { flags: ['cn-ming'] },
+    title: 'The Tumu Crisis',
+    text: 'The young Zhengtong Emperor, urged on by his eunuch Wang Zhen, leads half a million men against the Oirat Mongols, with no plan and bad supplies.',
+    source: 'Ming Shi ch. 10–11; de Heer, The Care-Taker Emperor (1986).',
+    choices: [
+      H('The army is destroyed at Tumu fortress and the emperor is captured. Minister Yu Qian enthrones his brother and defends Beijing. The Ming turn defensive and begin the stone Great Wall.', { stability: -8, flags: ['great-wall'] }),
+    ] }),
+  E({ id: 'cn2-ricci', date: 1601, figure: 'ricci', tags: ['science', 'faith'],
+    title: 'The Jesuit in Beijing',
+    text: 'After eighteen years in China, the Jesuit Matteo Ricci, who dresses as a Confucian scholar and speaks fluent Chinese, is allowed into Beijing. He brings a chiming clock and a map of the world.',
+    source: 'Ricci & Trigault, De Christiana expeditione apud Sinas (1615); Ricci\'s world map (Kunyu Wanguo Quantu, 1602); Spence, The Memory Palace of Matteo Ricci (1984).',
+    choices: [
+      H('With the official Xu Guangqi he translates Euclid\'s Elements. His map shows Chinese scholars a world in which China is one land among many.', { knowledge: 6, flags: ['scientific-method'] }),
+    ] }),
+  E({ id: 'cn2-koxinga', date: 1662, figure: 'koxinga', tags: ['war'],
+    title: 'Koxinga Takes Taiwan',
+    text: 'Zheng Chenggong, son of a pirate-merchant and a Japanese mother, has fought on for the fallen Ming. Driven from the mainland, he besieges the Dutch Fort Zeelandia on Taiwan.',
+    source: 'Andrade, Lost Colony (2011); Dutch East India Company records.',
+    choices: [
+      H('After nine months the Dutch surrender. Taiwan becomes a Ming loyalist kingdom until the Qing take it in 1683.', { stability: 2 }),
+    ] }),
+  E({ id: 'cn2-summer-palace', date: 1860, tags: ['war'], req: { flags: ['cn-qing'] },
+    title: 'The Burning of the Summer Palace',
+    text: 'In the Second Opium War, British and French troops reach Beijing. The Qing have tortured and killed members of a British negotiating party. Lord Elgin wants revenge on the emperor personally.',
+    source: 'Hevia, English Lessons (2003); Victor Hugo\'s letter to Captain Butler (1861).',
+    choices: [
+      { id: 'spare', label: 'Make Elgin spare the palace', hint: 'Treasures saved.', cost: 2,
+        text: 'The palace is spared, its libraries and gardens intact.', effects: { knowledge: 2 } },
+      H('The Yuanmingyuan, a vast complex of gardens, libraries and palaces, is looted and burned for three days. The Qing sign the Convention of Peking.', { knowledge: -4, cohesion: -6 }),
+    ] }),
+  E({ id: 'cn2-self-strengthening', date: 1861, figure: 'li-hongzhang', tags: ['politics', 'industry'], req: { flags: ['cn-qing'] },
+    title: 'Self-Strengthening',
+    text: 'Officials like Zeng Guofan and Li Hongzhang have defeated the Taiping with modern rifles. They propose arsenals, shipyards and translation schools: "Chinese learning as the base, Western learning for use."',
+    source: 'Feng Guifen, Essays of Protest (1861); Feuerwerker, China\'s Early Industrialization (1958).',
+    choices: [
+      { id: 'deep', label: 'Have the court reform institutions, not only arsenals', hint: 'A deeper modernisation.', cost: 3,
+        text: 'Schools, railways and a modern civil service follow the arsenals. China industrialises alongside Japan.', effects: { progress: 0.12, knowledge: 8, flags: ['cn-reform'] } },
+      H('Arsenals and a modern fleet are built, but the court resists deeper change and money is siphoned off, some of it into a marble boat at the Summer Palace.', { progress: 0.04, flags: ['cn-self-strengthening'] }),
+    ] }),
+  E({ id: 'cn2-sino-japanese', date: 1894, tags: ['war'], big: true, req: { flags: ['cn-qing'] },
+    title: 'The First Sino-Japanese War',
+    text: 'China and Japan both send troops to Korea during the Donghak peasant uprising. Neither will withdraw.',
+    source: 'Treaty of Shimonoseki (1895); Paine, The Sino-Japanese War of 1894–1895 (2003).',
+    choices: [
+      { id: 'navy', label: 'Make sure the Beiyang fleet has real shells and trained gunners', hint: 'China wins at sea.', cost: 3,
+        text: 'The Beiyang fleet wins at the Yalu. Japan withdraws from Korea.', effects: { stability: 6, flags: ['cn-reform'] } },
+      H('The Beiyang fleet is destroyed at the Yalu and Weihaiwei. China cedes Taiwan, pays a huge indemnity and recognises Korean "independence".', { stability: -10, cohesion: -4 }),
+    ] }),
+  E({ id: 'cn2-exams-abolished', date: 1905, tags: ['politics', 'culture'], req: { flags: ['cn-qing'] },
+    title: 'The End of the Examinations',
+    text: 'For thirteen centuries, office in China has been won by examination in the Confucian classics. Reformers argue it produces calligraphers, not engineers.',
+    source: 'Edict of 2 September 1905; Elman, A Cultural History of Civil Examinations in Late Imperial China (2000).',
+    choices: [
+      H('The examinations are abolished. Hundreds of thousands of degree-holders lose their future, and many turn against the dynasty, which falls six years later.', { knowledge: 4, stability: -6, flags: ['mass-education'] }),
+    ] }),
+  E({ id: 'cn2-yuan-emperor', date: 1915, figure: 'yuan-shikai', tags: ['politics'], req: { flags: ['cn-republic'] },
+    title: 'The Hongxian Emperor',
+    text: 'President Yuan Shikai has accepted most of Japan\'s Twenty-One Demands. Now he has a hand-picked assembly ask him to become emperor.',
+    source: 'Ch\'en, Yuan Shih-k\'ai (1961); Young, The Presidency of Yuan Shih-k\'ai (1977).',
+    choices: [
+      { id: 'refuse', label: 'Make him refuse the crown', hint: 'The republic stays whole.', cost: 2,
+        text: 'Yuan stays president. The provinces stay loyal, and China avoids the warlord era.', effects: { stability: 8 } },
+      H('He takes the throne as the Hongxian Emperor. Province after province rebels; after 83 days he abdicates and dies soon after. China falls to the warlords.', { stability: -12, cohesion: -8, flags: ['warlords'] }),
+    ] }),
+];
+
+return { earthChina2 };
+})();
+
+/* ---- events/earth-europe.js ---- */
+const { earthEurope } = (() => {
+// Real-history track: more of Europe and the Atlantic world, filling gaps in earth-world.js.
+const E = earthEvent; const H = asItHappened;
+
+const earthEurope = [
+  E({ id: 'eu-solon', date: -594, tags: ['politics'],
+    title: 'Solon\'s Laws',
+    text: 'Athens is close to civil war. Poor farmers who borrowed against their own bodies are being sold into slavery. Both sides ask the poet Solon to arbitrate.',
+    source: 'Aristotle, Constitution of the Athenians 5–12; Plutarch, Life of Solon.',
+    choices: [
+      H('Solon cancels the debts, bans debt slavery and opens the assembly to all citizens. Then he leaves Athens for ten years so nobody can make him change the laws.', { cohesion: 8, stability: 6, flags: ['law'] }),
+    ] }),
+  E({ id: 'eu-socrates', date: -399, figure: 'socrates', tags: ['culture', 'politics'],
+    title: 'The Trial of Socrates',
+    text: 'Socrates, seventy years old, is charged with impiety and corrupting the young. Athens, recently defeated and briefly ruled by tyrants, some of them his students, is in no mood to forgive.',
+    source: 'Plato, Apology, Crito and Phaedo; Xenophon, Apology.',
+    choices: [
+      { id: 'escape', label: 'Persuade him to take the escape his friends arranged', hint: 'He lives and teaches on.', cost: 2,
+        text: 'Socrates slips away to Thessaly and keeps asking questions for a few more years.', effects: { knowledge: 4 } },
+      H('Found guilty by 280 votes to 220, he proposes as his "punishment" free meals for life. He is sentenced to death and drinks the hemlock calmly, talking philosophy to the end.', { knowledge: 4, flags: ['philosophy'] }),
+    ] }),
+  E({ id: 'eu-carthage', date: -146, tags: ['war'],
+    title: 'Carthage Must Be Destroyed',
+    text: 'For years Cato the Elder has ended every speech: "Carthage must be destroyed." Carthage, disarmed and paying tribute, has defended itself against a Numidian raid, and Rome calls it a breach of treaty.',
+    source: 'Polybius XXXVIII; Appian, Punic Wars; Plutarch, Life of Cato the Elder.',
+    choices: [
+      H('After a three-year siege Carthage is razed and its people sold into slavery. In the same year Rome sacks Corinth. The Mediterranean is a Roman lake.', { stability: 4, cohesion: -6, flags: ['empire'] }),
+    ] }),
+  E({ id: 'eu-spartacus', date: -73, tags: ['war', 'politics'],
+    title: 'Spartacus',
+    text: 'Seventy gladiators break out of a training school at Capua, led by a Thracian named Spartacus. Runaway slaves flock to them.',
+    source: 'Plutarch, Life of Crassus 8–11; Appian, Civil Wars I.116–120.',
+    choices: [
+      { id: 'alps', label: 'Lead them over the Alps to freedom', hint: 'They escape.', cost: 2,
+        text: 'The army crosses the Alps and scatters to its homelands. Rome remembers that its slaves can leave.', effects: { cohesion: 4 } },
+      H('They defeat several Roman armies, but turn back from the Alps. Crassus crushes them; 6,000 captives are crucified along the Appian Way.', { cohesion: -6, flags: ['slavery'] }),
+    ] }),
+  E({ id: 'eu-hastings', date: 1066, tags: ['war'],
+    title: 'Hastings',
+    text: 'King Harold of England has just beaten a Norwegian invasion in the north. Now Duke William of Normandy has landed in the south. Harold marches his tired army 400 km to meet him.',
+    source: 'Bayeux Tapestry; Anglo-Saxon Chronicle; William of Poitiers, Gesta Guillelmi.',
+    choices: [
+      { id: 'wait', label: 'Make Harold wait in London for reinforcements', hint: 'England holds.', cost: 2,
+        text: 'Harold waits, and gathers twice the men. William is defeated and sails home.', effects: { stability: 4 } },
+      H('Harold dies on Senlac Hill. William is crowned at Westminster, and Norman French reshapes the English language and state.', { stability: 4 }),
+    ] }),
+  E({ id: 'eu-magna-carta', date: 1215, tags: ['politics'], big: true,
+    title: 'Magna Carta',
+    text: 'King John has lost Normandy and taxed his barons to the bone. They renounce their loyalty and take London. At Runnymede, the king must listen.',
+    source: 'Magna Carta (1215), clauses 39–40; Holt, Magna Carta (1992).',
+    choices: [
+      H('John seals the charter: no free man to be imprisoned except by lawful judgement of his peers. He repudiates it within weeks and civil war follows, but it is reissued and becomes a foundation of the rule of law.', { stability: 4, flags: ['rule-of-law'] }),
+    ] }),
+  E({ id: 'eu-joan', date: 1429, figure: 'joan', tags: ['war', 'faith'], big: true,
+    title: 'The Maid of Orléans',
+    text: 'The Hundred Years War has gone badly for France, and the English besiege Orléans. A peasant girl of seventeen from Domrémy says voices have told her to crown the Dauphin at Reims.',
+    source: 'Records of her trial (1431) and rehabilitation trial (1456); Pernoud & Clin, Joan of Arc: Her Story (1999).',
+    choices: [
+      { id: 'ransom', label: 'Make Charles VII ransom her after she is captured', hint: 'Joan lives.', cost: 2,
+        text: 'The king pays. Joan lives, and leads more campaigns.', effects: { cohesion: 6, faith: 4 } },
+      H('She lifts the siege in nine days and sees the Dauphin crowned. Captured a year later, she is tried by an English-backed court and burned at Rouen, aged nineteen.', { cohesion: 8, faith: 6 }),
+    ] }),
+  E({ id: 'eu-copernicus', date: 1543, tags: ['science'],
+    title: 'On the Revolutions',
+    text: 'Nicolaus Copernicus, a canon of Frombork Cathedral, has held back his book for decades. It puts the Sun at the centre. A copy reaches him on his deathbed.',
+    source: 'Copernicus, De revolutionibus orbium coelestium (1543); Gingerich, The Book Nobody Read (2004).',
+    choices: [
+      H('An unsigned preface calls it merely a calculating device, and for decades few take it literally. It is the start of the scientific revolution.', { knowledge: 6, flags: ['orbital-science'] }),
+    ] }),
+  E({ id: 'eu-armada', date: 1588, figure: 'elizabeth', tags: ['war'],
+    title: 'The Armada',
+    text: 'Philip II of Spain sends 130 ships to escort an invasion army from Flanders to England. Elizabeth I has executed Mary, Queen of Scots, and her captains have raided Spanish treasure fleets for years.',
+    source: 'Mattingly, The Armada (1959); Elizabeth\'s Tilbury speech.',
+    choices: [
+      H('English fireships break the Armada\'s formation at Gravelines; storms wreck it on the way home round Scotland and Ireland. England survives as a Protestant sea power.', { stability: 6, flags: ['navigation'] }),
+    ] }),
+  E({ id: 'eu-westphalia', date: 1648, tags: ['politics', 'faith'], big: true, req: { flags: ['schism'] },
+    title: 'The Peace of Westphalia',
+    text: 'Thirty years of war have killed perhaps a third of the German lands\' people. Delegates of 109 powers negotiate at Münster and Osnabrück.',
+    source: 'Treaties of Münster and Osnabrück (1648); Wilson, Europe\'s Tragedy (2009).',
+    choices: [
+      H('The treaties confirm each ruler\'s right to choose his state\'s faith, and the idea of sovereign states recognising each other takes hold.', { stability: 10, cohesion: 6, flags: ['tolerance', 'diplomacy'] }),
+    ] }),
+  E({ id: 'eu-vienna-1683', date: 1683, tags: ['war'],
+    title: 'The Siege of Vienna',
+    text: 'Grand Vizier Kara Mustafa has besieged Vienna for two months. Its walls are mined and nearly breached. A relief army under the Polish king Jan III Sobieski is gathering on the Kahlenberg.',
+    source: 'Stoye, The Siege of Vienna (1964).',
+    choices: [
+      H('Sobieski leads the largest cavalry charge in history down the hill. The siege breaks, and the Ottomans begin a long retreat from central Europe.', { stability: 4 }),
+    ] }),
+  E({ id: 'eu-glorious', date: 1688, tags: ['politics'],
+    title: 'The Glorious Revolution',
+    text: 'King James II of England is Catholic, rules without Parliament and has just had a son. Parliamentary leaders invite his Dutch son-in-law, William of Orange, to invade.',
+    source: 'Bill of Rights (1689); Pincus, 1688: The First Modern Revolution (2009).',
+    choices: [
+      H('James flees. William and Mary accept a Bill of Rights: no taxes or standing army without Parliament. Constitutional monarchy, and the Bank of England, follow.', { stability: 8, flags: ['rights', 'rule-of-law'] }),
+    ] }),
+  E({ id: 'eu-lisbon', date: 1755, tags: ['disaster', 'faith'],
+    title: 'The Lisbon Earthquake',
+    text: 'On All Saints\' Day, as the churches of Lisbon fill with worshippers, the ground begins to shake.',
+    source: 'Kendrick, The Lisbon Earthquake (1956); Voltaire, Poem on the Lisbon Disaster (1756).',
+    choices: [
+      { id: 'warn', label: 'Drive people from the waterfront before the tsunami', hint: 'Fewer dead.', cost: 2,
+        text: 'The crowds flee uphill, away from the harbour. The waves find empty quays.', effects: { faith: 2 } },
+      H('Earthquake, tsunami and fire kill tens of thousands. Voltaire mocks the belief that all is for the best; Pombal rebuilds the city on a grid with earthquake-proof frames.', { pop: -0.0005, faith: -4, knowledge: 2 }),
+    ] }),
+  E({ id: 'eu-waterloo', date: 1815, tags: ['war'], req: { flags: ['rights'] },
+    title: 'Waterloo',
+    text: 'Napoleon has escaped from Elba and marched on Paris. On a wet Belgian field he attacks Wellington, while Blücher\'s Prussians hurry to join the battle.',
+    source: 'Wellington\'s Waterloo dispatch; Roberts, Waterloo (2005); Hofschröer, 1815: The Waterloo Campaign.',
+    choices: [
+      { id: 'early', label: 'Dry the ground so Napoleon can attack at dawn', hint: 'Napoleon may win.', cost: 3,
+        text: 'The French attack early and break Wellington before the Prussians arrive. Napoleon reigns a few more years.', effects: { stability: -4 } },
+      H('Napoleon waits for the mud to dry. The Prussians arrive in the afternoon, the Imperial Guard breaks, and he is exiled to Saint Helena. The Congress of Vienna redraws Europe for a century.', { stability: 6, flags: ['diplomacy'] }),
+    ] }),
+  E({ id: 'eu-tambora', date: 1816, tags: ['climate', 'famine'],
+    title: 'The Year Without a Summer',
+    text: 'Mount Tambora in Indonesia erupted last year, the largest eruption in recorded history. Now snow falls in June in New England, and harvests fail across Europe.',
+    source: 'Stothers, Science 1984; Wood, Tambora: The Eruption That Changed the World (2014).',
+    choices: [
+      { id: 'grain', label: 'Organise early grain relief across borders', hint: 'Fewer die.', cost: 2,
+        text: 'Grain moves from where it grew to where it didn\'t. The hungry year passes.', effects: { food: 6, flags: ['granaries'] } },
+      H('Famine, typhus and food riots spread. Mary Shelley, kept indoors by the cold at Lake Geneva, begins Frankenstein.', { food: -10, health: -4, mods: [{ id: 'tambora-winter', label: 'Volcanic winter', beats: 3, pressure: { cold: 0.15 } }] }),
+    ] }),
+  E({ id: 'eu-1848', date: 1848, tags: ['politics'], big: true,
+    title: 'The Springtime of Peoples',
+    text: 'After two hungry years, revolution spreads in weeks from Paris to Vienna, Berlin, Milan and Budapest. In London, two exiles publish a Communist Manifesto.',
+    source: 'Marx & Engels, Manifesto of the Communist Party (1848); Sperber, The European Revolutions 1848–1851 (2005).',
+    choices: [
+      { id: 'frankfurt', label: 'Help the Frankfurt Parliament unite Germany as a democracy', hint: 'A liberal Germany.', cost: 3,
+        text: 'The Prussian king accepts the crown from the people\'s parliament. Germany unites under a constitution.', effects: { cohesion: 8, flags: ['democracy'] } },
+      H('Most revolutions are crushed within a year, but serfdom ends in Austria, and nationalism and socialism become the great forces of the century.', { stability: -6, flags: ['ideological-split'] }),
+    ] }),
+  E({ id: 'eu-snow-cholera', date: 1854, tags: ['science', 'health'],
+    title: 'The Broad Street Pump',
+    text: 'Cholera is killing hundreds in Soho. Most doctors blame bad air. Dr John Snow maps the deaths and finds them clustered around one water pump.',
+    source: 'Snow, On the Mode of Communication of Cholera (2nd ed., 1855); Johnson, The Ghost Map (2006).',
+    choices: [
+      H('He persuades the parish to remove the pump handle. The outbreak was already waning, but his map becomes the founding document of epidemiology, and London builds sewers.', { health: 8, flags: ['hygiene'] }),
+    ] }),
+  E({ id: 'eu-nightingale', date: 1855, tags: ['health', 'war'],
+    title: 'The Lady with the Lamp',
+    text: 'In the Crimean War, more British soldiers are dying of disease in the hospital at Scutari than of wounds. Florence Nightingale arrives with 38 nurses.',
+    source: 'Nightingale, Notes on Matters Affecting the Health… of the British Army (1858); her polar-area diagrams; McDonald (ed.), Collected Works.',
+    choices: [
+      H('With a sanitary commission flushing out the sewers, the death rate falls sharply. Her statistical diagrams change how armies and hospitals are run.', { health: 8, flags: ['hygiene'] }),
+    ] }),
+  E({ id: 'eu-serfs', date: 1861, tags: ['politics'],
+    title: 'The Emancipation of the Serfs',
+    text: 'Russia has lost the Crimean War. Tsar Alexander II tells the nobility: "It is better to abolish serfdom from above than to wait until it abolishes itself from below."',
+    source: 'Emancipation Manifesto (1861); Moon, The Abolition of Serfdom in Russia (2001).',
+    choices: [
+      { id: 'land', label: 'Give the freed serfs their land without debts', hint: 'A stronger peasantry.', cost: 3,
+        text: 'Twenty-three million serfs are freed with land of their own. Rural Russia prospers, and revolution loses its fuel.', effects: { cohesion: 10, food: 6 } },
+      H('Twenty-three million serfs are freed, but must pay for poor land over 49 years. Bitterness smoulders. Alexander is assassinated in 1881.', { cohesion: 4, flags: ['reform'] }),
+    ] }),
+  E({ id: 'eu-xrays', date: 1895, tags: ['science', 'health'],
+    title: 'X-Rays',
+    text: 'In his laboratory at Würzburg, Wilhelm Röntgen notices that a screen glows even when his cathode-ray tube is covered in black card.',
+    source: 'Röntgen, "Über eine neue Art von Strahlen" (1895).',
+    choices: [
+      H('Within weeks, doctors are photographing bones. Within months, Becquerel finds radioactivity; the Curies follow.', { health: 4, knowledge: 6, flags: ['radioactivity'] }),
+    ] }),
+  E({ id: 'eu-einstein', date: 1905, tags: ['science'],
+    title: 'The Miracle Year',
+    text: 'A 26-year-old clerk at the patent office in Bern, Albert Einstein, sends four papers to Annalen der Physik.',
+    source: 'Einstein\'s 1905 papers in Annalen der Physik 17–18; Isaacson, Einstein (2007).',
+    choices: [
+      H('Light comes in quanta, atoms are real, space and time are relative, and E = mc². Physics is never the same.', { knowledge: 10, progress: 0.04, flags: ['relativity'] }),
+    ] }),
+  E({ id: 'eu-titanic', date: 1912, tags: ['disaster'],
+    title: 'Titanic',
+    text: 'The largest ship afloat is crossing the North Atlantic at speed. Other ships have sent ice warnings all day, and the radio operators are busy with passengers\' messages.',
+    source: 'US Senate and British Wreck Commissioner inquiries (1912).',
+    choices: [
+      { id: 'slow', label: 'Get the ice warning to the bridge', hint: 'The ship slows.', cost: 1,
+        text: 'The captain slows down and posts more lookouts. Titanic reaches New York late.', effects: {} },
+      H('She strikes an iceberg at 23:40 and sinks in under three hours, with lifeboats for barely half on board. More than 1,500 die. The first international treaty on safety at sea follows.', { flags: ['safety-at-sea'] }),
+    ] }),
+  E({ id: 'eu-suffrage', date: 1918, tags: ['politics'],
+    title: 'Votes for Women',
+    text: 'Suffragettes have marched, broken windows and been force-fed in prison. Women have run the factories and hospitals of the war. In Britain, Parliament votes on the Representation of the People Act.',
+    source: 'Representation of the People Act 1918; New Zealand had led the way in 1893.',
+    choices: [
+      H('Women over thirty who meet a property qualification get the vote. Full equality follows in 1928. Across Europe and North America, women win the vote within a few years.', { cohesion: 8, stability: 2, flags: ['democracy', 'suffrage'] }),
+    ] }),
+];
+
+return { earthEurope };
+})();
+
+/* ---- events/earth-more.js ---- */
+const { earthMore } = (() => {
+// Real-history track: Russia and Byzantium, Central Asia and Persia, Vietnam, and the Pacific, to 1919.
+const E = earthEvent; const H = asItHappened;
+
+const earthMore = [
+  // ---------------- Byzantium ----------------
+  E({ id: 'by-hagia-sophia', date: 537, tags: ['building', 'faith'],
+    title: 'Hagia Sophia',
+    text: 'After the Nika riots burned half of Constantinople, Justinian orders a new church of Holy Wisdom. Two mathematicians, Anthemius and Isidore, design a dome that seems to float on light.',
+    source: 'Procopius, On Buildings I.1; Mainstone, Hagia Sophia (1988).',
+    choices: [
+      H('It is finished in under six years. "Solomon, I have outdone you," Justinian is said to cry. It remains the largest cathedral on Earth for nearly a thousand years.', { faith: 8, knowledge: 4 }),
+    ] }),
+  E({ id: 'by-greek-fire', date: 678, tags: ['war', 'discovery'],
+    title: 'Greek Fire',
+    text: 'The Umayyad fleet is blockading Constantinople. A refugee engineer from Syria, Kallinikos, offers the emperor a liquid fire that burns on water.',
+    source: 'Theophanes the Confessor, Chronographia; Haldon, "Greek Fire Revisited" (2006).',
+    choices: [
+      H('Siphons on Byzantine ships spray the fire over the Arab fleet. The siege breaks, and the formula is kept so secret it is eventually lost.', { stability: 6 }),
+    ] }),
+  E({ id: 'by-manzikert', date: 1071, tags: ['war'],
+    title: 'Manzikert',
+    text: 'Emperor Romanos IV leads the Byzantine army against the Seljuk sultan Alp Arslan in eastern Anatolia. Part of his rearguard, commanded by a rival family, may not be loyal.',
+    source: 'Michael Attaleiates, History (an eyewitness); Haldon, The Byzantine Wars (2001).',
+    choices: [
+      { id: 'loyal', label: 'Keep the rearguard in the battle', hint: 'Byzantium holds Anatolia.', cost: 2,
+        text: 'The rearguard holds. Alp Arslan accepts a truce, and Anatolia stays Byzantine.', effects: { stability: 6 } },
+      H('Andronikos Doukas withdraws the reserve. The emperor is captured, and in the civil war that follows Turkish clans pour into Anatolia. Byzantium appeals to the West, and the Crusades begin.', { stability: -8, flags: ['crusades'] }),
+    ] }),
+  E({ id: 'by-1204', date: 1204, tags: ['war', 'faith'], big: true,
+    title: 'The Fourth Crusade',
+    text: 'Crusaders who owe Venice for their ships have been diverted, first to Zara, then to Constantinople, to put a pretender on the throne. He can\'t pay them.',
+    source: 'Geoffrey of Villehardouin, The Conquest of Constantinople; Niketas Choniates, Historia; Phillips, The Fourth Crusade (2004).',
+    choices: [
+      { id: 'egypt', label: 'Turn the fleet toward Egypt as planned', hint: 'Constantinople is spared.', cost: 3,
+        text: 'The Crusade sails for Egypt. Constantinople keeps its walls, its libraries and its strength.', effects: { stability: 4, knowledge: 4 } },
+      H('Christian crusaders sack the greatest Christian city. Relics and bronze horses go to Venice; books and art burn. Byzantium never fully recovers.', { knowledge: -6, cohesion: -10, stability: -8 }),
+    ] }),
+
+  // ---------------- Russia ----------------
+  E({ id: 'ru-vladimir', date: 988, tags: ['faith', 'politics'],
+    title: 'The Baptism of Kiev',
+    text: 'Prince Vladimir of Kiev has sent envoys to study the faiths of his neighbours. In Constantinople\'s Hagia Sophia, they report, "we knew not whether we were in heaven or on earth."',
+    source: 'Primary Chronicle (Povest\' vremennykh let), entries for 986–988.',
+    choices: [
+      H('Vladimir is baptised, marries the emperor\'s sister and has the people of Kiev baptised in the Dnieper. Rus\' joins the Orthodox world.', { faith: 8, cohesion: 6, flags: ['great-faith'] }),
+    ] }),
+  E({ id: 'ru-kiev-1240', date: 1240, tags: ['war', 'collapse'],
+    title: 'The Fall of Kiev',
+    text: 'Batu Khan\'s Mongol army has crossed the frozen rivers and burned Ryazan and Vladimir. Now it surrounds Kiev.',
+    source: 'Galician-Volhynian Chronicle; Giovanni da Pian del Carpine, Ystoria Mongalorum (he passed Kiev in 1246).',
+    choices: [
+      H('Kiev is sacked. Russian principalities pay tribute to the Golden Horde for two and a half centuries.', { pop: -0.02, stability: -8 }),
+    ] }),
+  E({ id: 'ru-ugra', date: 1480, tags: ['war', 'politics'],
+    title: 'The Great Stand on the Ugra',
+    text: 'Ivan III of Moscow has stopped paying tribute. Khan Akhmat of the Great Horde marches north, and the two armies face each other across the Ugra river for weeks.',
+    source: 'Russian chronicles (Sofia, Vologda-Perm); Halperin, Russia and the Golden Horde (1985).',
+    choices: [
+      H('Neither side crosses. As winter comes, the Horde withdraws. Muscovite rule from the Horde is over, and Moscow begins to call itself the Third Rome.', { stability: 6, cohesion: 4 }),
+    ] }),
+  E({ id: 'ru-ivan-terrible', date: 1565, figure: 'ivan-iv', tags: ['politics'], big: true,
+    title: 'The Oprichnina',
+    text: 'Tsar Ivan IV, his beloved first wife dead (he believes poisoned), leaves Moscow and threatens to abdicate. He returns on one condition: a private state within the state, with its own black-clad army.',
+    source: 'Heinrich von Staden\'s memoir; Prince Andrei Kurbsky\'s letters; de Madariaga, Ivan the Terrible (2005).',
+    choices: [
+      { id: 'refuse', label: 'Stiffen the boyars to refuse his terms', hint: 'No terror.', cost: 3,
+        outcomes: [
+          { w: 1, trait: { ruthlessness: -1.5 }, text: 'Ivan backs down and rules within limits. The reign stays harsh but not mad.', effects: { stability: 4 } },
+          { w: 1, trait: { ruthlessness: 1.5 }, text: 'Ivan has the boyar leaders killed anyway.', effects: { stability: -6 } },
+        ] },
+      H('The oprichniki terrorise the country for seven years, culminating in the massacre of Novgorod. In 1581 Ivan kills his own son in a rage, and the dynasty ends with his successor.', { stability: -10, pop: -0.005, cohesion: -8 }),
+    ] }),
+  E({ id: 'ru-peter', date: 1703, figure: 'peter', tags: ['politics', 'industry'], big: true,
+    title: 'A Window on Europe',
+    text: 'Tsar Peter, who worked incognito as a shipwright in Holland, is fighting Sweden for the Baltic. On a marshy island in the Neva, he orders a fortress and a new capital.',
+    source: 'Hughes, Russia in the Age of Peter the Great (1998); Massie, Peter the Great (1980).',
+    choices: [
+      { id: 'gentle', label: 'Spare the serfs who are dying in the marsh', hint: 'Slower but kinder.', cost: 2,
+        text: 'Paid workers build St Petersburg more slowly. Far fewer die in the swamps.', effects: { cohesion: 4 } },
+      H('Tens of thousands of conscripted serfs build St Petersburg; many die. Peter shaves the nobles\' beards, founds an academy of sciences and a navy, and wins the Baltic at Poltava.', { progress: 0.06, knowledge: 6, flags: ['russia-westernised'] }),
+    ] }),
+  E({ id: 'ru-pugachev', date: 1773, tags: ['war', 'politics'],
+    title: 'Pugachev\'s Rebellion',
+    text: 'A Don Cossack deserter, Yemelyan Pugachev, claims to be Peter III, Catherine the Great\'s murdered husband. Cossacks, serfs and Bashkirs flock to him.',
+    source: 'Alexander, Autocratic Politics in a National Crisis (1969); Pushkin, The History of Pugachev (1834).',
+    choices: [
+      H('The rebellion is crushed and Pugachev executed in Moscow. Catherine tightens serfdom and decentralises rule to the nobles.', { stability: -6, cohesion: -6 }),
+    ] }),
+  E({ id: 'ru-decembrists', date: 1825, tags: ['politics'],
+    title: 'The Decembrists',
+    text: 'Officers who saw Paris in 1814 want a constitution. On the day Nicholas I is to take the oath, they march 3,000 soldiers into Senate Square and wait.',
+    source: 'Mazour, The First Russian Revolution, 1825 (1937).',
+    choices: [
+      { id: 'act', label: 'Make the officers act instead of waiting', hint: 'A constitutional Russia.', cost: 3,
+        text: 'The rebels seize the Winter Palace before loyal troops arrive. Russia gets a constitution and a parliament.', effects: { stability: -4, flags: ['democracy', 'reform'] } },
+      H('They stand in the snow all day. At dusk Nicholas orders cannon to fire on them. Five leaders are hanged, and Nicholas rules for thirty years as a rigid autocrat.', { stability: 4, cohesion: -4 }),
+    ] }),
+  E({ id: 'ru-bloody-sunday', date: 1905, tags: ['politics'],
+    title: 'Bloody Sunday',
+    text: 'A priest, Father Gapon, leads a peaceful procession of workers with icons and the tsar\'s portrait to the Winter Palace, to petition for an eight-hour day and a constituent assembly.',
+    source: 'Gapon\'s petition; Ascher, The Revolution of 1905 (1988).',
+    choices: [
+      { id: 'receive', label: 'Make the tsar come out and receive the petition', hint: 'Trust in the tsar survives.', cost: 3,
+        text: 'Nicholas meets the delegation. A real parliament follows, and the dynasty wins time.', effects: { stability: 8, cohesion: 6 } },
+      H('Guards open fire. Hundreds die in the snow. Strikes and mutinies spread across Russia; Nicholas grants a parliament, then hollows it out.', { stability: -10, cohesion: -8, flags: ['ideological-split'] }),
+    ] }),
+
+  // ---------------- Central Asia and Persia ----------------
+  E({ id: 'ca-samarkand', date: 1420, tags: ['science'],
+    title: 'Ulugh Beg\'s Observatory',
+    text: 'Ulugh Beg, grandson of Timur and ruler of Samarkand, cares more for stars than war. He builds an observatory with a meridian arc forty metres long.',
+    source: 'Ulugh Beg, Zij-i Sultani (1437); Krisciunas, "The Legacy of Ulugh Beg" (1992).',
+    choices: [
+      { id: 'protect', label: 'Protect him from his own son', hint: 'The observatory endures.', cost: 2,
+        text: 'Ulugh Beg dies old. Samarkand remains a centre of astronomy for generations.', effects: { knowledge: 8, flags: ['astronomy'] } },
+      H('His star catalogue of 1,018 stars is the best since Ptolemy. In 1449 his own son has him murdered, and the observatory is destroyed.', { knowledge: 6, flags: ['astronomy'] }),
+    ] }),
+  E({ id: 'pe-safavid', date: 1501, tags: ['faith', 'politics'],
+    title: 'Shah Ismail',
+    text: 'A fourteen-year-old leader of a Sufi order, Ismail, takes Tabriz with his red-capped Qizilbash followers and proclaims himself shah of Iran.',
+    source: 'Newman, Safavid Iran (2006).',
+    choices: [
+      H('He makes Twelver Shi\'ism the religion of the state, often by force. Iran\'s distinct identity, and its long rivalry with the Ottomans, begins.', { faith: 8, stability: 6 }),
+    ] }),
+  E({ id: 'pe-nader', date: 1739, tags: ['war'],
+    title: 'Nader Shah Sacks Delhi',
+    text: 'Nader, a former bandit who restored Persia, defeats the Mughal army at Karnal. In Delhi, a rumour that he has been killed sparks attacks on his soldiers.',
+    source: 'Axworthy, The Sword of Persia (2006).',
+    choices: [
+      H('Nader orders a massacre; tens of thousands die in a day. He leaves with the Peacock Throne and the Koh-i-Noor. The Mughal Empire never recovers.', { pop: -0.002, stability: -6 }),
+    ] }),
+
+  // ---------------- Vietnam ----------------
+  E({ id: 'vn-trung', date: 40, tags: ['war', 'politics'],
+    title: 'The Trung Sisters',
+    text: 'The Han governor of Jiaozhi has executed the husband of Trưng Trắc, a Lạc noblewoman. She and her sister Trưng Nhị raise an army.',
+    source: 'Hou Hanshu ch. 24 and 86; Taylor, The Birth of Vietnam (1983).',
+    choices: [
+      H('They drive out the Han and rule as queens for three years, until the general Ma Yuan returns with an army. They become Vietnam\'s great heroines of resistance.', { cohesion: 8 }),
+    ] }),
+  E({ id: 'vn-bach-dang', date: 1288, tags: ['war'],
+    title: 'The Stakes of Bạch Đằng',
+    text: 'For the third time, Kublai Khan\'s armies invade Đại Việt. General Trần Hưng Đạo has iron-tipped stakes driven into the bed of the Bạch Đằng river.',
+    source: 'Đại Việt sử ký toàn thư; Yuanshi ch. 209.',
+    choices: [
+      H('The Mongol fleet is lured in at high tide and impaled as the water falls. Đại Việt remains independent.', { cohesion: 8, stability: 4 }),
+    ] }),
+
+  // ---------------- Oceania ----------------
+  E({ id: 'oc-polynesia', date: 1000, tags: ['exploration'],
+    title: 'The Navigators',
+    text: 'Without compass or chart, Polynesian navigators read swells, stars and birds. Double-hulled canoes set out east from Samoa and Tonga into empty ocean.',
+    source: 'Wilmshurst et al., PNAS 2011 (dating East Polynesian colonisation); Finney, Voyage of Rediscovery (1994).',
+    choices: [
+      H('Within three centuries they settle Hawaii, Rapa Nui and finally Aotearoa (New Zealand): the largest area ever settled by one people before modern times.', { knowledge: 6, flags: ['navigation'] }),
+    ] }),
+  E({ id: 'oc-first-fleet', date: 1788, tags: ['exploration', 'politics'],
+    title: 'The First Fleet',
+    text: 'Eleven ships carrying about 1,400 people, most of them convicts, arrive at Botany Bay and move on to Sydney Cove. The Eora people watch from the shore.',
+    source: 'Journals of Arthur Phillip and Watkin Tench; Karskens, The Colony (2009).',
+    choices: [
+      { id: 'treaty', label: 'Make Phillip negotiate land with the Eora', hint: 'A treaty, not dispossession.', cost: 3,
+        text: 'A treaty recognises Aboriginal land. Settlement is slower and far less violent.', effects: { cohesion: 8 } },
+      H('Britain claims the continent as empty land. Smallpox reaches Sydney\'s Aboriginal people within a year; frontier wars follow for over a century.', { cohesion: -8, flags: ['colonies'] }),
+    ] }),
+  E({ id: 'oc-waitangi', date: 1840, tags: ['politics'],
+    title: 'The Treaty of Waitangi',
+    text: 'British officials bring a treaty to Māori chiefs at Waitangi. The English text cedes sovereignty; the Māori text, which most chiefs sign, speaks only of governance.',
+    source: 'Te Tiriti o Waitangi (Māori text) and Treaty of Waitangi (English text); Orange, The Treaty of Waitangi (1987).',
+    choices: [
+      { id: 'one-text', label: 'Make sure both texts say the same thing', hint: 'An honest bargain.', cost: 2,
+        text: 'The chiefs sign knowing exactly what they give and keep. The treaty is honoured.', effects: { cohesion: 10 } },
+      H('About 540 chiefs sign. The difference between the texts leads to land wars in the 1860s and disputes that last into the present.', { cohesion: -4 }),
+    ] }),
+];
+
+return { earthMore };
+})();
+
+/* ---- events/earth-science.js ---- */
+const { earthScience } = (() => {
+// Real-history track: science, medicine and technology milestones, to 1919.
+const E = earthEvent; const H = asItHappened;
+
+const earthScience = [
+  E({ id: 'sc-hippocrates', date: -400, tags: ['health', 'science'],
+    title: 'The Sacred Disease',
+    text: 'On the island of Kos, physicians of the school of Hippocrates write that epilepsy, "the sacred disease", has natural causes like any other.',
+    source: 'Hippocratic Corpus, On the Sacred Disease; Jouanna, Hippocrates (1999).',
+    choices: [
+      H('Medicine begins to separate from temple healing. The physicians\' oath, to do no harm, outlives them by two and a half thousand years.', { health: 4, knowledge: 4 }),
+    ] }),
+  E({ id: 'sc-euclid', date: -300, tags: ['science'],
+    title: 'The Elements',
+    text: 'In Alexandria, a teacher named Euclid collects the geometry of his time into thirteen books, proving everything from five postulates.',
+    source: 'Euclid, Elements; Heath (tr.), The Thirteen Books of Euclid\'s Elements (1908).',
+    choices: [
+      H('The Elements will be copied, translated and taught for two thousand years, second only to scripture in editions.', { knowledge: 8, flags: ['mathematics'] }),
+    ] }),
+  E({ id: 'sc-eratosthenes', date: -240, tags: ['science'],
+    title: 'Measuring the World',
+    text: 'Eratosthenes, librarian at Alexandria, hears that at noon on midsummer\'s day the sun shines straight down a well at Syene. At Alexandria, the shadows fall at an angle.',
+    source: 'Cleomedes, On the Circular Motions of the Celestial Bodies I.7.',
+    choices: [
+      H('From the angle and the distance between the cities, he computes the Earth\'s circumference, probably within a few per cent.', { knowledge: 6, flags: ['astronomy'] }),
+    ] }),
+  E({ id: 'sc-zhang-heng', date: 132, tags: ['science'],
+    title: 'Dragons and Toads',
+    text: 'Zhang Heng, the Han court astronomer, presents a bronze vessel with eight dragons around it, each holding a ball above an open-mouthed toad.',
+    source: 'Hou Hanshu ch. 59 (Biography of Zhang Heng).',
+    choices: [
+      H('When an earthquake strikes far away in Longxi, a ball drops though no one in the capital felt anything. Days later a messenger confirms it. It is the first seismoscope.', { knowledge: 6 }),
+    ] }),
+  E({ id: 'sc-alhazen', date: 1021, tags: ['science'],
+    title: 'The Book of Optics',
+    text: 'Ibn al-Haytham, who reportedly feigned madness to escape a caliph\'s impossible commission, has spent years in Cairo experimenting with light in darkened rooms.',
+    source: 'Ibn al-Haytham, Kitab al-Manazir; Sabra (tr.), The Optics of Ibn al-Haytham (1989).',
+    choices: [
+      H('He shows that vision comes from light entering the eye, and insists on testing claims by experiment. His book shapes European optics for centuries.', { knowledge: 8, flags: ['optics', 'scientific-method'] }),
+    ] }),
+  E({ id: 'sc-avicenna', date: 1025, tags: ['health', 'science'],
+    title: 'The Canon of Medicine',
+    text: 'Ibn Sina, a physician since his teens, finishes a five-volume encyclopedia of medicine in Hamadan.',
+    source: 'Ibn Sina, al-Qanun fi al-Tibb; Siraisi, Avicenna in Renaissance Italy (1987).',
+    choices: [
+      H('The Canon describes contagion, quarantine and clinical trials of drugs. It remains a standard medical text in Europe until the 17th century.', { health: 6, knowledge: 6 }),
+    ] }),
+  E({ id: 'sc-vesalius', date: 1543, tags: ['health', 'science'],
+    title: 'The Fabric of the Human Body',
+    text: 'For 1,300 years anatomy has followed Galen, who dissected apes. In Padua, Andreas Vesalius dissects human bodies himself and hires Titian\'s workshop to draw them.',
+    source: 'Vesalius, De humani corporis fabrica (1543).',
+    choices: [
+      H('The Fabrica corrects hundreds of Galen\'s errors. Anatomy becomes a science of looking.', { health: 4, knowledge: 6 }),
+    ] }),
+  E({ id: 'sc-harvey', date: 1628, tags: ['health', 'science'],
+    title: 'The Circulation of the Blood',
+    text: 'William Harvey, physician to King Charles I, calculates how much blood the heart pumps in an hour: more than the body\'s weight. It cannot be made fresh by the liver, as taught.',
+    source: 'Harvey, De Motu Cordis (1628).',
+    choices: [
+      H('Blood circulates. Harvey\'s practice suffers ("he was crack-brained", people said), but within a generation he is right by consensus.', { health: 4, knowledge: 6 }),
+    ] }),
+  E({ id: 'sc-jenner', date: 1796, tags: ['health', 'science'], big: true,
+    title: 'Cowpox',
+    text: 'Smallpox kills one in three of those it infects. A country doctor, Edward Jenner, has heard that milkmaids who catch cowpox never get it. He scratches cowpox into the arm of a boy, James Phipps.',
+    source: 'Jenner, An Inquiry into the Causes and Effects of the Variolae Vaccinae (1798); variolation was already practised in China, India, Africa and Turkey.',
+    choices: [
+      H('Phipps is exposed to smallpox and does not fall ill. Vaccination spreads around the world within a decade. In 1980, smallpox will be declared eradicated.', { health: 12, pop: 0.03, flags: ['vaccines'] }),
+    ] }),
+  E({ id: 'sc-faraday', date: 1831, tags: ['science', 'discovery'],
+    title: 'Electromagnetic Induction',
+    text: 'Michael Faraday, a blacksmith\'s son who began as a bookbinder\'s apprentice, moves a magnet through a coil of wire at the Royal Institution.',
+    source: 'Faraday, Experimental Researches in Electricity (1839–55).',
+    choices: [
+      H('A current flows. Every dynamo, motor and power station descends from this experiment. Asked by a minister what use it is, he reportedly answers that one day the government will tax it.', { knowledge: 8, progress: 0.05, flags: ['electricity-theory'] }),
+    ] }),
+  E({ id: 'sc-telegraph', date: 1844, tags: ['discovery'],
+    title: '"What Hath God Wrought"',
+    text: 'Samuel Morse, a painter whose wife died while a letter took days to reach him, taps out a message from Washington to Baltimore.',
+    source: 'Morse\'s message of 24 May 1844; Standage, The Victorian Internet (1998).',
+    choices: [
+      H('Within twenty-five years a cable crosses the Atlantic. News that once took weeks arrives in minutes.', { cohesion: 6, flags: ['telegraph', 'electricity'] }),
+    ] }),
+  E({ id: 'sc-mendel', date: 1866, tags: ['science'],
+    title: 'The Peas of Brno',
+    text: 'In the garden of an Augustinian abbey, the monk Gregor Mendel has crossed 29,000 pea plants and counted their traits. He publishes in a local journal.',
+    source: 'Mendel, "Versuche über Pflanzen-Hybriden" (1866).',
+    choices: [
+      { id: 'noticed', label: 'Put his paper in Darwin\'s hands', hint: 'Genetics decades sooner.', cost: 1,
+        text: 'Darwin reads it. Heredity and evolution are joined thirty years early.', effects: { knowledge: 8, flags: ['genetics'] } },
+      H('Almost no one reads it. It is rediscovered in 1900, sixteen years after his death, and becomes the foundation of genetics.', { knowledge: 2 }),
+    ] }),
+  E({ id: 'sc-mendeleev', date: 1869, tags: ['science'],
+    title: 'The Periodic Table',
+    text: 'Dmitri Mendeleev is writing a chemistry textbook and has written the known elements on cards. He arranges them by weight and by properties, and leaves gaps.',
+    source: 'Mendeleev, "On the Relationship of the Properties of the Elements to their Atomic Weights" (1869).',
+    choices: [
+      H('He predicts the properties of three missing elements. Gallium, scandium and germanium are found within sixteen years, just as he described.', { knowledge: 8 }),
+    ] }),
+  E({ id: 'sc-telephone', date: 1876, tags: ['discovery'],
+    title: '"Mr Watson, Come Here"',
+    text: 'Alexander Graham Bell, a teacher of the deaf, files his telephone patent on 14 February 1876. Elisha Gray files a caveat for a similar device the same day.',
+    source: 'US Patent 174,465; Bell\'s notebook entry of 10 March 1876.',
+    choices: [
+      H('Bell wins the patent battles. Within fifty years there are telephones in most homes in the industrial world.', { cohesion: 4, flags: ['telephone'] }),
+    ] }),
+  E({ id: 'sc-radio', date: 1901, tags: ['discovery'],
+    title: 'Across the Atlantic by Radio',
+    text: 'Guglielmo Marconi waits on a hill in Newfoundland, with an antenna held up by a kite, for a signal from Cornwall.',
+    source: 'Marconi\'s notebook, 12 December 1901; Hong, Wireless (2001).',
+    choices: [
+      H('He hears three faint clicks: the letter S. Within a decade, ships carry wireless, and the Titanic\'s distress calls will be heard.', { cohesion: 4, flags: ['radio'] }),
+    ] }),
+  E({ id: 'sc-haber', date: 1909, tags: ['science', 'famine'], big: true,
+    title: 'Bread from Air',
+    text: 'The world is running out of guano and Chilean nitrate for fertiliser. In Karlsruhe, Fritz Haber makes ammonia from the nitrogen in the air, under high pressure, with an iron catalyst.',
+    source: 'Smil, Enriching the Earth (2001); Charles, Master Mind (2005).',
+    choices: [
+      { id: 'peace', label: 'Keep the process for fields, not explosives', hint: 'Fertiliser without munitions.', cost: 3,
+        text: 'Ammonia goes to the fields. Germany cannot make explosives without imports, and the war, if it comes, is shorter.', effects: { food: 12, flags: ['fertiliser'] } },
+      H('Carl Bosch scales it up. Fertiliser from it will one day feed half of humanity, and it lets Germany make explosives through a four-year blockade. Haber goes on to lead its poison gas programme.', { food: 10, pop: 0.03, flags: ['fertiliser'] }),
+    ] }),
+  E({ id: 'sc-assembly-line', date: 1913, tags: ['industry'],
+    title: 'The Moving Assembly Line',
+    text: 'At Highland Park, Henry Ford\'s engineers pull car chassis past workers on a rope. Assembly time falls from twelve hours to ninety minutes.',
+    source: 'Hounshell, From the American System to Mass Production (1984).',
+    choices: [
+      H('The Model T becomes cheap enough for the men who build it, especially after Ford doubles wages to five dollars a day. Mass production reshapes industry everywhere.', { progress: 0.04, food: 2, flags: ['mass-production'] }),
+    ] }),
+];
+
+return { earthScience };
+})();
+
+/* ---- events/earth-late.js ---- */
+const { earthLate } = (() => {
+// Real-history track: more events from 1299 to 1919 (Ottomans, Iberia, abolition, Ireland, the Great War's fronts).
+const E = earthEvent; const H = asItHappened;
+
+const earthLate = [
+  E({ id: 'lt-osman', date: 1299, tags: ['politics', 'war'],
+    title: 'Osman\'s Dream',
+    text: 'On the frontier between the fading Seljuks and Byzantium, a small Turkish beylik is led by Osman. Legend says he dreamed a tree grew from his body and shaded the world.',
+    source: 'Aşıkpaşazade, Tevarih-i Al-i Osman (15th c.); Kafadar, Between Two Worlds (1995).',
+    choices: [
+      H('From this small principality grows the Ottoman Empire, which will last until 1922.', { stability: 4, flags: ['ottoman'] }),
+    ] }),
+  E({ id: 'lt-inquisition', date: 1478, tags: ['faith', 'politics'],
+    title: 'The Spanish Inquisition',
+    text: 'Ferdinand and Isabella ask the Pope for their own Inquisition, to investigate whether Jewish converts to Christianity are secretly practising their old faith.',
+    source: 'Papal bull Exigit sinceras devotionis affectus (1478); Kamen, The Spanish Inquisition (1997).',
+    choices: [
+      { id: 'refuse', label: 'Make the Pope refuse a royal inquisition', hint: 'No Spanish Inquisition.', cost: 3,
+        text: 'The request is refused. Spain\'s converts are left in peace.', effects: { cohesion: 6 } },
+      H('The Inquisition operates for over three centuries. In 1492, Spain\'s Jews are ordered to convert or leave; about 100,000 or more go into exile.', { cohesion: -10, knowledge: -4, flags: ['zealotry'] }),
+    ] }),
+  E({ id: 'lt-granada', date: 1492, tags: ['war', 'faith'],
+    title: 'The Fall of Granada',
+    text: 'Granada, last Muslim kingdom in Iberia, has been besieged for months. Its sultan, Muhammad XII, negotiates terms that promise Muslims their faith and laws.',
+    source: 'Treaty of Granada (1491); Harvey, Islamic Spain 1250 to 1500 (1990).',
+    choices: [
+      { id: 'keep', label: 'Make the Crown keep the treaty', hint: 'Muslims and Jews stay.', cost: 3,
+        text: 'The promises are kept. Granada stays a city of three faiths.', effects: { cohesion: 8, knowledge: 4 } },
+      H('Within a decade the promises are broken and Muslims are forced to convert; their descendants, the Moriscos, are expelled in 1609.', { cohesion: -8, flags: ['zealotry'] }),
+    ] }),
+  E({ id: 'lt-mehmed', date: 1453, tags: ['war'], req: { flags: ['ottoman'] },
+    title: 'Ships over the Hills',
+    text: 'The Byzantines have closed the Golden Horn with a great chain. Sultan Mehmed II has his ships hauled overland on greased logs, behind the city\'s sea walls.',
+    source: 'Kritovoulos; Doukas; Runciman, The Fall of Constantinople 1453 (1965).',
+    choices: [
+      H('Seventy ships appear inside the harbour, stretching the defenders thin. Weeks later the city falls, and Mehmed makes it his capital.', { stability: 4 }),
+    ] }),
+  E({ id: 'lt-wilberforce', date: 1807, tags: ['politics'], big: true,
+    title: 'The Slave Trade Act',
+    text: 'For twenty years William Wilberforce, Thomas Clarkson and formerly enslaved writers like Olaudah Equiano have campaigned. Women boycott slave sugar. Parliament votes again.',
+    source: 'Slave Trade Act 1807; Equiano, The Interesting Narrative (1789); Hochschild, Bury the Chains (2005).',
+    choices: [
+      { id: 'all', label: 'Abolish slavery itself, not just the trade', hint: 'Freedom 26 years sooner.', cost: 3,
+        text: 'Slavery itself is abolished across the British Empire.', effects: { cohesion: 10, flags: ['abolition'] } },
+      H('The British slave trade is banned, and the Royal Navy begins to hunt slavers. Slavery itself is abolished in the British Empire only in 1833, with compensation paid to the owners.', { cohesion: 6, flags: ['abolition'] }),
+    ] }),
+  E({ id: 'lt-tanzimat', date: 1839, tags: ['politics'], req: { flags: ['ottoman'] },
+    title: 'The Tanzimat',
+    text: 'The young Sultan Abdulmejid has his foreign minister, Mustafa Reşid Pasha, read a decree in the rose garden of Topkapı Palace.',
+    source: 'Edict of Gülhane (1839); Hanioğlu, A Brief History of the Late Ottoman Empire (2008).',
+    choices: [
+      H('The edict promises security of life and property and equality for all subjects, whatever their faith. Decades of reform follow, unevenly.', { stability: 4, flags: ['reform'] }),
+    ] }),
+  E({ id: 'lt-irish-famine', date: 1845, tags: ['famine'], big: true,
+    title: 'The Great Hunger',
+    text: 'Potato blight has reached Ireland, where a third of the people live almost entirely on potatoes. Ireland is still exporting grain and cattle to Britain.',
+    source: 'Ó Gráda, Ireland\'s Great Famine (2006); Kinealy, This Great Calamity (1994).',
+    choices: [
+      { id: 'relief', label: 'Stop the exports and fund real relief', hint: 'Far fewer die.', cost: 3,
+        text: 'Food stays in Ireland and relief works pay enough to eat. The blight is a disaster, not a catastrophe.', effects: { food: 6, cohesion: 6 } },
+      H('About a million die and a million emigrate. Ireland\'s population will not recover for over a century.', { pop: -0.005, cohesion: -10 }),
+    ] }),
+  E({ id: 'lt-gettysburg', date: 1863, tags: ['war'],
+    title: 'Gettysburg',
+    text: 'Robert E. Lee has invaded Pennsylvania. On the third day he orders 12,500 men across a mile of open field against the Union centre on Cemetery Ridge.',
+    source: 'Official Records of the War of the Rebellion; Sears, Gettysburg (2003); Lincoln\'s Gettysburg Address.',
+    choices: [
+      H('Pickett\'s Charge is shattered. Lee retreats, and the next day Vicksburg surrenders. In November, Lincoln speaks for two minutes at the battlefield cemetery.', { pop: -0.0005, cohesion: 2 }),
+    ] }),
+  E({ id: 'lt-young-turks', date: 1908, tags: ['politics'], req: { flags: ['ottoman'] },
+    title: 'The Young Turk Revolution',
+    text: 'Officers of the Committee of Union and Progress in Macedonia mutiny and demand that the sultan restore the constitution of 1876.',
+    source: 'Hanioğlu, Preparation for a Revolution (2001).',
+    choices: [
+      H('Abdul Hamid II gives way. Celebrations unite Turks, Armenians, Greeks and Arabs, briefly. Within five years the Committee rules as a dictatorship.', { stability: -4, flags: ['reform'] }),
+    ] }),
+  E({ id: 'lt-gallipoli', date: 1915, tags: ['war'],
+    title: 'Gallipoli',
+    text: 'The Allies try to force the Dardanelles and knock the Ottomans out of the war. Australian, New Zealand, British and French troops land on the Gallipoli peninsula.',
+    source: 'Bean, Official History of Australia in the War, vols 1–2; Carlyon, Gallipoli (2001).',
+    choices: [
+      H('A lieutenant-colonel named Mustafa Kemal holds the heights. After eight months and over 100,000 dead, the Allies withdraw.', { pop: -0.0005, flags: ['kemal'] }),
+    ] }),
+  E({ id: 'lt-verdun', date: 1916, tags: ['war'],
+    title: 'Verdun',
+    text: 'The German chief of staff, Falkenhayn, plans to "bleed France white" by attacking a fortress city it cannot give up.',
+    source: 'Horne, The Price of Glory (1962).',
+    choices: [
+      H('Ten months. Perhaps 300,000 dead and the front line almost where it began. "They shall not pass" becomes France\'s cry.', { pop: -0.002, stability: -4 }),
+    ] }),
+  E({ id: 'lt-easter-rising', date: 1916, tags: ['politics', 'war'],
+    title: 'The Easter Rising',
+    text: 'Irish republicans seize the General Post Office in Dublin and proclaim an Irish Republic. Most Dubliners are bewildered.',
+    source: 'Proclamation of the Irish Republic (1916); Townshend, Easter 1916 (2005).',
+    choices: [
+      { id: 'mercy', label: 'Stop the executions of the leaders', hint: 'Less fury in Ireland.', cost: 2,
+        text: 'The leaders are imprisoned, not shot. Home rule comes peacefully a few years later.', effects: { cohesion: 6 } },
+      H('The rising is crushed in six days. Then the British execute fifteen leaders over ten days, and public opinion turns. Ireland\'s war of independence follows in 1919.', { cohesion: -6 }),
+    ] }),
+  E({ id: 'lt-february', date: 1917, tags: ['politics'], big: true,
+    title: 'The February Revolution',
+    text: 'Bread queues in Petrograd turn into strikes, then into mutinies when soldiers refuse to fire on the crowds.',
+    source: 'Figes, A People\'s Tragedy (1996); Sukhanov, The Russian Revolution 1917.',
+    choices: [
+      H('Within a week Tsar Nicholas II abdicates. Three centuries of Romanov rule end, and a Provisional Government shares power with the workers\' soviets.', { stability: -10, flags: ['democracy'] }),
+    ] }),
+  E({ id: 'lt-armistice', date: 1918, tags: ['war'],
+    title: 'The Eleventh Hour',
+    text: 'Germany\'s army is retreating, its navy has mutinied and the Kaiser has fled to Holland. In a railway carriage in the forest of Compiègne, an armistice is signed at 5 am, to take effect at 11.',
+    source: 'Armistice of 11 November 1918; Rowe, The Great War\'s Last Day (various).',
+    choices: [
+      { id: 'now', label: 'Make the guns fall silent at once', hint: 'Spare the last morning\'s dead.', cost: 1,
+        text: 'Word reaches the front within the hour. The last morning\'s attacks are cancelled.', effects: { pop: 0.0001 } },
+      H('The fighting goes on until 11 o\'clock; nearly 11,000 more men are killed or wounded that morning.', { stability: 6 }),
+    ] }),
+  E({ id: 'lt-kemal', date: 1919, tags: ['politics', 'war'], req: { flags: ['kemal'] },
+    title: 'Samsun',
+    text: 'The Ottoman Empire has surrendered, and Allied troops occupy Constantinople. Mustafa Kemal lands at Samsun on the Black Sea, officially to disband troops.',
+    source: 'Mango, Atatürk (1999).',
+    choices: [
+      H('Instead, he organises resistance. Four years later he founds the Republic of Turkey.', { stability: 4, flags: ['republic'] }),
+    ] }),
+  E({ id: 'lt-ho-chi-minh', date: 1919, tags: ['politics'],
+    title: 'A Petition at Versailles',
+    text: 'A young Vietnamese kitchen assistant and photo retoucher living in Paris, Nguyen Tat Thanh, signs a petition to the peace conference asking for basic rights for the Vietnamese.',
+    source: 'Revendications du peuple annamite (1919); Brocheux, Ho Chi Minh (2007).',
+    choices: [
+      { id: 'heard', label: 'Get the petition to Wilson\'s desk', hint: 'A reply, at least.', cost: 2,
+        text: 'Wilson\'s staff sends a courteous reply and a promise to raise it. The young man keeps faith in Western liberalism a while longer.', effects: { cohesion: 4 } },
+      H('The petition is ignored. The young man, later known as Ho Chi Minh, turns to communism.', { flags: ['ideological-split', 'independence-movement'] }),
+    ] }),
+];
+
+return { earthLate };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
+
+
+
+
 
 
 
@@ -3328,7 +4188,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
@@ -3762,6 +4622,51 @@ const FIGURES = Object.fromEntries([
   f('leopold', 'Leopold II', 'King of the Belgians', 'Belgium / Congo', '1835–1909',
     { ambition: 0.9, ruthlessness: 0.95, piety: 0.3, caution: 0.5, curiosity: 0.3, pride: 0.8, charisma: 0.5 },
     ['Own a colony as private property', 'Squeeze it for rubber'], ['Public outrage']),
+  // ---- More China ----
+  f('wang-mang', 'Wang Mang', 'Emperor of Xin', 'China', '45 BCE–23 CE',
+    { ambition: 0.95, ruthlessness: 0.6, piety: 0.8, caution: 0.2, curiosity: 0.6, pride: 0.9, charisma: 0.6 },
+    ['Build a name for virtue', 'Take the throne', 'Impose the ancient well-field system at once'], []),
+  f('song-taizu', 'Zhao Kuangyin (Emperor Taizu of Song)', 'Founder of Song', 'China', '927–976',
+    { ambition: 0.7, ruthlessness: 0.3, piety: 0.5, caution: 0.8, curiosity: 0.5, pride: 0.4, charisma: 0.8 },
+    ['Accept the yellow robe', 'Retire his generals over wine', 'Put scholars over soldiers'], []),
+  f('wang-anshi', 'Wang Anshi', 'Chancellor of Song', 'China', '1021–1086',
+    { ambition: 0.7, ruthlessness: 0.4, piety: 0.5, caution: 0.2, curiosity: 0.8, pride: 0.8, charisma: 0.5 },
+    ['Push the New Policies through against all opposition'], ['Compromise with Sima Guang']),
+  f('yue-fei', 'Yue Fei', 'General of Song', 'China', '1103–1142',
+    { ambition: 0.5, ruthlessness: 0.4, piety: 0.8, caution: 0.5, curiosity: 0.4, pride: 0.4, charisma: 0.9 },
+    ['Fight to retake the north', 'Obey the emperor even unto death'], []),
+  f('hongwu', 'Zhu Yuanzhang (Hongwu Emperor)', 'Founder of Ming', 'China', '1328–1398',
+    { ambition: 0.95, ruthlessness: 0.95, piety: 0.5, caution: 0.6, curiosity: 0.4, pride: 0.7, charisma: 0.8 },
+    ['Drive out the Mongols', 'Rebuild the farms', 'Purge anyone he suspects'], []),
+  f('ricci', 'Matteo Ricci', 'Jesuit scholar', 'Italy / China', '1552–1610',
+    { ambition: 0.6, ruthlessness: 0.1, piety: 0.9, caution: 0.8, curiosity: 0.95, pride: 0.3, charisma: 0.8 },
+    ['Adapt to Chinese culture', 'Win scholars with science and maps'], []),
+  f('koxinga', 'Zheng Chenggong (Koxinga)', 'Ming loyalist', 'China / Taiwan', '1624–1662',
+    { ambition: 0.8, ruthlessness: 0.7, piety: 0.6, caution: 0.4, curiosity: 0.5, pride: 0.8, charisma: 0.8 },
+    ['Fight on for the Ming', 'Take Taiwan from the Dutch'], []),
+  f('li-hongzhang', 'Li Hongzhang', 'Viceroy and statesman', 'China', '1823–1901',
+    { ambition: 0.8, ruthlessness: 0.5, piety: 0.4, caution: 0.8, curiosity: 0.7, pride: 0.6, charisma: 0.6 },
+    ['Build arsenals and a navy', 'Negotiate China\'s defeats'], []),
+  f('yuan-shikai', 'Yuan Shikai', 'President of China', 'China', '1859–1916',
+    { ambition: 0.95, ruthlessness: 0.7, piety: 0.3, caution: 0.6, curiosity: 0.4, pride: 0.85, charisma: 0.5 },
+    ['Betray the reformers in 1898', 'Take the presidency', 'Crown himself'], []),
+  // ---- More Europe ----
+  f('socrates', 'Socrates', 'Philosopher', 'Athens', 'c. 470–399 BCE',
+    { ambition: 0.2, ruthlessness: 0.05, piety: 0.7, caution: 0.1, curiosity: 1.0, pride: 0.6, charisma: 0.8 },
+    ['Question everyone', 'Refuse to flee his sentence'], []),
+  f('joan', 'Joan of Arc', 'The Maid of Orléans', 'France', 'c. 1412–1431',
+    { ambition: 0.6, ruthlessness: 0.3, piety: 1.0, caution: 0.1, curiosity: 0.3, pride: 0.3, charisma: 0.95 },
+    ['Lift the siege of Orléans', 'Crown the Dauphin at Reims'], []),
+  f('elizabeth', 'Elizabeth I', 'Queen of England', 'England', '1533–1603',
+    { ambition: 0.7, ruthlessness: 0.6, piety: 0.5, caution: 0.85, curiosity: 0.8, pride: 0.8, charisma: 0.9 },
+    ['Keep a middle way in religion', 'Never marry', 'Let privateers raid Spain'], []),
+  // ---- Russia ----
+  f('ivan-iv', 'Ivan IV (Ivan the Terrible)', 'Tsar of Russia', 'Russia', '1530–1584',
+    { ambition: 0.9, ruthlessness: 0.95, piety: 0.9, caution: 0.2, curiosity: 0.5, pride: 0.9, charisma: 0.5 },
+    ['Take Kazan and Astrakhan', 'Create the oprichnina', 'Destroy Novgorod'], ['The death of his first wife']),
+  f('peter', 'Peter the Great', 'Tsar and Emperor of Russia', 'Russia', '1672–1725',
+    { ambition: 1.0, ruthlessness: 0.8, piety: 0.3, caution: 0.2, curiosity: 1.0, pride: 0.7, charisma: 0.8 },
+    ['Learn shipbuilding in Holland', 'Build St Petersburg', 'Force the nobility to westernise'], []),
 ].map((x) => [x.id, x]));
 
 return { FIGURES };
@@ -4326,8 +5231,11 @@ function wrap(state, rng, opts) {
     state.mods = state.mods.filter((m) => m.until > state.year);
 
     // Environment harm.
-    const heat = p.heat * mitigated('heat'), cold = p.cold * mitigated('cold');
-    const tidal = p.tidal * mitigated('tidal'), sky = p.sky * mitigated('sky');
+    // People adapt to hardship they live with: long exposure softens harm (up to 45%), and fades in calm times.
+    state.adapt = clamp((state.adapt || 0) + (p.stress > 0.15 ? 0.012 * p.stress : -0.004) * db, 0, 0.45);
+    const ad = 1 - state.adapt;
+    const heat = p.heat * mitigated('heat') * ad, cold = p.cold * mitigated('cold') * ad;
+    const tidal = p.tidal * mitigated('tidal') * ad, sky = p.sky * mitigated('sky');
     addStat('food', -(heat * 4 + cold * 4 + tidal * 1.5 + sky * 8) * db);
     addStat('health', -(heat * 2 + cold * 1.5 + sky * 5) * db);
     addStat('stability', -(Math.max(heat, cold, tidal) * 2.5 + p.omen * 1 + sky * 4) * db);
@@ -4986,14 +5894,15 @@ function toGameEvent(c, p) {
 }
 
 // Which events open a decision panel. 'key' = real-history track events and big events; the rest
-// play out as recorded and go to the chronicle. 'all' = every event. Set with gameHistory.setModal().
+// play out as recorded and go to the chronicle. 'major' = only big events and relics (fewer interruptions).
+// 'all' = every event. Set with gameHistory.setModal().
 let modal = 'key';
 const isKey = (p) => p.date !== undefined || p.big || p.tags.includes('relic');
 
 function nextEvent(c) {
   const h = eng(c);
   for (const p of h.getPending()) {
-    if (modal === 'all' || isKey(p)) return toGameEvent(c, p);
+    if (modal === 'all' || (modal === 'key' && isKey(p)) || (modal === 'major' && (p.big || p.tags.includes('relic')))) return toGameEvent(c, p);
     const r = h.intervene(p.uid, p.defaultChoice);
     if (r.ok) c.log.unshift({ y: c.year, text: `<b>${esc(p.title)}.</b> ${esc(r.outcome.text)}`, cls: '' });
   }
@@ -5891,6 +6800,7 @@ W2S.history = gameHistory;
     if (use3d) { R3.onPick = id => openInspector(id); R3.view.mode = G.cam || 'system'; }
     else $('cv').addEventListener('click', () => openInspector('planet'));
     registerObjects();
+    if (H.setModal) H.setModal('major'); // only big events and relics open a dialog; the rest go to the chronicle
     const v = G.view; G.view = null;
     if (G.intro) intro();
     else if (v && v.type === 'event') { const ev = H.findEvent(v.id); ev && openEvent(ev); }

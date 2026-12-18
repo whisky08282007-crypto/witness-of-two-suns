@@ -52,20 +52,27 @@ verbs (wield, read, copy, fire, dismantle, charge in sunlight...) and state such
 
 ## 3. Real-history track (`events/earth-china.js`, `events/earth-world.js`, written)
 
-Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 76 events from Yu and the
-flood (c. 2100 BCE) to the Treaty of Versailles (1919), 41 Chinese and 35 from the wider world, ending before the
-rise of Hitler. Each event has a real date, a `source` note (primary record and/or standard modern study), and a
+Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 256 events from the unification
+of Egypt (c. 3100 BCE) to the Treaty of Versailles (1919), ending before the rise of Hitler, in these files:
+earth-china.js and earth-china2.js (China, 66), earth-world.js and earth-europe.js (Europe and the Mediterranean),
+earth-asia.js (India, Korea, Japan, Southeast Asia), earth-americas.js, earth-mideast-africa.js (Egypt, Near East,
+Persia, Islamic world, Africa), earth-more.js (Byzantium, Russia, Central Asia, Persia, Vietnam, Oceania),
+earth-science.js (science and medicine) and earth-late.js (1299–1919: Ottomans, Iberia, abolition, the Great War).
+Shared helpers in earth-helpers.js set each event's era from its date. Each event has a real date, a `source` note (primary record and/or standard modern study), and a
 default choice "Let it happen as recorded" that reproduces what happened. Other choices are interventions.
 Each era maps onto a calendar span (`ERAS[i].dates`), so era progress gives a historical year
 (`getState().historicalYear`). A chronology cursor fires track events strictly in date order once that year is
 reached, waiting while one is still open; chained events (e.g. the First Emperor's death -> Chen Sheng's revolt
 -> Liu Bang) only happen if the earlier choice went the recorded way, so interventions create alternate
-histories. Tests: all 76 fire in order with no interventions; intervening prunes the chains (`test/earth.mjs`).
+histories. The calendar can't run past the next real event, and an open event resolves as recorded once the next one is
+overdue, so events land within about 19 years of their dates. Tests: all 256 fire in order with no interventions;
+intervening prunes the chains (`test/earth.mjs`). `test/data.mjs` checks every real event has a date, source,
+as-recorded choice and valid figure.
 Generic events that duplicate real ones are hidden on this track (`notTrack: ['earth']`).
 
 ## 4. Historical figures (`figures.js`, written)
 
-44 profiles (Yu, Duke of Zhou, Confucius, Laozi, Sun Tzu, Shang Yang, Qin Shi Huang, Liu Bang, Emperor Wu, Cai
+91 profiles across all regions. The first 44: (Yu, Duke of Zhou, Confucius, Laozi, Sun Tzu, Shang Yang, Qin Shi Huang, Liu Bang, Emperor Wu, Cai
 Lun, Cao Cao, Sui Yangdi, Taizong, Wu Zetian, An Lushan, Bi Sheng, Genghis, Kublai, Zheng He, Yongle, Kangxi,
 Qianlong, Lin Zexu, Hong Xiuquan, Cixi, Sun Yat-sen, Hammurabi, Ashoka, Alexander, Caesar, Constantine,
 Gutenberg, Columbus, Luther, Galileo, Watt, Napoleon, Darwin, Lincoln, Meiji, Bismarck, Princip, Lenin, Wilson).
@@ -99,7 +106,8 @@ See `node test/minds.mjs`.
 choicesFor, choose, findEvent, skyEvent, fx, severity, earthYear, fmtY, eraOf, esc), keeping the civ a plain
 object with K, pop (millions), stab, res, year, flags, done, acts, log. The engine state is mirrored in
 `civ.hist`, so a civ restored from JSON revives. Only key events (real-history, big, relics) open a panel; the
-rest play out as recorded into the chronicle (`setModal('all')` to change). `skyEvent('hot'|'cold')` fires the
+rest play out as recorded into the chronicle. `setModal('major')` opens only big events and relics (about 76 panels
+per civilization when only watching, against about 122 for 'key'; single-outcome records never open one); `setModal('all')` opens everything. `skyEvent('hot'|'cold')` fires the
 matching stress event. Relics: set `civ.relic` (the game's relics.apply does) and the engine introduces it.
 
 `node tools/build-plain.mjs` writes `dist/history-plain.js` (no modules), which sets `W2S.historyEngine` and

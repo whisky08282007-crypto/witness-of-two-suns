@@ -92,14 +92,15 @@ function toGameEvent(c, p) {
 }
 
 // Which events open a decision panel. 'key' = real-history track events and big events; the rest
-// play out as recorded and go to the chronicle. 'all' = every event. Set with gameHistory.setModal().
+// play out as recorded and go to the chronicle. 'major' = only big events and relics (fewer interruptions).
+// 'all' = every event. Set with gameHistory.setModal().
 let modal = 'key';
 const isKey = (p) => p.date !== undefined || p.big || p.tags.includes('relic');
 
 function nextEvent(c) {
   const h = eng(c);
   for (const p of h.getPending()) {
-    if (modal === 'all' || isKey(p)) return toGameEvent(c, p);
+    if (modal === 'all' || (modal === 'key' && isKey(p)) || (modal === 'major' && (p.big || p.tags.includes('relic')))) return toGameEvent(c, p);
     const r = h.intervene(p.uid, p.defaultChoice);
     if (r.ok) c.log.unshift({ y: c.year, text: `<b>${esc(p.title)}.</b> ${esc(r.outcome.text)}`, cls: '' });
   }

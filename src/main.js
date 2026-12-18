@@ -344,6 +344,7 @@
     if (use3d) { R3.onPick = id => openInspector(id); R3.view.mode = G.cam || 'system'; }
     else $('cv').addEventListener('click', () => openInspector('planet'));
     registerObjects();
+    if (H.setModal) H.setModal('major'); // only big events and relics open a dialog; the rest go to the chronicle
     const v = G.view; G.view = null;
     if (G.intro) intro();
     else if (v && v.type === 'event') { const ev = H.findEvent(v.id); ev && openEvent(ev); }

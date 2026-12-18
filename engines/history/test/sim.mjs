@@ -1,7 +1,7 @@
 import { createHistory, createArchive, EVENTS } from '../src/history/index.js';
 const archive = createArchive();
 function run(seed, envFn, relic, pickFn) {
-  const civ = createHistory({ seed });
+  const civ = createHistory({ seed, track: process.env.TRACK || 'earth' });
   if (relic) civ.introduceRelic(relic);
   let y = 0, n = 0;
   while (civ.getState().alive && y < 30000) {

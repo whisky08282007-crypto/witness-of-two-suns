@@ -117,7 +117,7 @@ export default [
         effects: { flags: ['agriculture'], food: 8, knowledge: 6 } },
       { id: 'watch', label: 'Only watch', hint: 'They may or may not notice.',
         outcomes: [
-          { w: 1, scale: { knowledge: 0.02 }, text: 'She notices, and remembers, and tries again. Farming begins.', effects: { flags: ['agriculture'], food: 4 } },
+          { w: 3, scale: { knowledge: 0.01 }, text: 'She notices, and remembers, and tries again. Farming begins.', effects: { flags: ['agriculture'], food: 4 } },
           { w: 1, text: 'The band moves on before harvest. The secret waits for another season.', effects: { progress: -0.08 } },
         ] },
     ],
@@ -234,7 +234,7 @@ export default [
         effects: { flags: ['writing'], knowledge: 12, stability: 4 } },
       { id: 'watch', label: 'Only watch', hint: 'Writing may be kept secret by priests.',
         outcomes: [
-          { w: 1, scale: { knowledge: 0.02 }, text: 'The idea spreads from city to city.', effects: { flags: ['writing'], knowledge: 6 } },
+          { w: 3, scale: { knowledge: 0.01 }, text: 'The idea spreads from city to city.', effects: { flags: ['writing'], knowledge: 6 } },
           { w: 1, text: 'The priests keep the secret to themselves for another century.', effects: { flags: ['writing'], knowledge: 2, progress: -0.1, faith: 4 } },
         ] },
     ],

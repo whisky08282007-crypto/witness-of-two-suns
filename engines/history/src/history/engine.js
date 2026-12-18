@@ -445,8 +445,11 @@ function wrap(state, rng, opts) {
     state.mods = state.mods.filter((m) => m.until > state.year);
 
     // Environment harm.
-    const heat = p.heat * mitigated('heat'), cold = p.cold * mitigated('cold');
-    const tidal = p.tidal * mitigated('tidal'), sky = p.sky * mitigated('sky');
+    // People adapt to hardship they live with: long exposure softens harm (up to 45%), and fades in calm times.
+    state.adapt = clamp((state.adapt || 0) + (p.stress > 0.15 ? 0.012 * p.stress : -0.004) * db, 0, 0.45);
+    const ad = 1 - state.adapt;
+    const heat = p.heat * mitigated('heat') * ad, cold = p.cold * mitigated('cold') * ad;
+    const tidal = p.tidal * mitigated('tidal') * ad, sky = p.sky * mitigated('sky');
     addStat('food', -(heat * 4 + cold * 4 + tidal * 1.5 + sky * 8) * db);
     addStat('health', -(heat * 2 + cold * 1.5 + sky * 5) * db);
     addStat('stability', -(Math.max(heat, cold, tidal) * 2.5 + p.omen * 1 + sky * 4) * db);
