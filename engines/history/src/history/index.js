@@ -6,4 +6,4 @@ export { EVENTS, EVENT_INDEX } from './events/index.js';
 export { RELICS } from './relics.js';
 export { FIGURES } from './figures.js';
 export { ITEMS, perceive } from './items.js';
-export { createMinds } from './minds.js';
+export { createMinds, figureThought, describeFigure } from './minds.js';

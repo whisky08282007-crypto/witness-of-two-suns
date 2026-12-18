@@ -98,7 +98,18 @@ learning is good, strangers are dangerous, fate is fixed) and decaying memories 
 words change by era ("millet" and "the emperor", or "canned beans" and "the government"). `react(id, {kind:
 'item', itemId})` gives reactions to anachronistic objects. `describe(id)` returns a compact prompt for an
 optional language model, and `thinkVoiced(id)` uses `opts.voice(prompt)` with the grammar as fallback.
-See `node test/minds.mjs`.
+Thoughts also cover work talk by role (a miner's canary, a scribe's grain lists), talk of the times by era,
+gossip that quotes a friend's last thought, opinions of historical figures they lived under, and rumours of an
+unseen hand after the witness intervenes (pass `civ.intervene(...).outcome` to `minds.hear()`). No one repeats one
+of their last 16 thoughts. People take up their new age's trades as eras change, the young more readily.
+
+Historical figures think in character: `figureThought(figId, civState)` draws on their strongest traits, their
+documented agenda and how they have answered the witness so far; `describeFigure(figId, civState)` gives a prompt
+for a language model. In the engine, when the witness pushes a figure toward a choice without its own outcome
+odds, a proud, ambitious, ruthless figure may refuse (chance from traits, lower with curiosity and piety, falling
+each time they have yielded before). The record is in `getState().figures`, the timeline entry carries
+`resisted: true`, and a yielded figure sets the flag `fig:<id>:turned`. `figureResistance: false` turns it off.
+See `node test/minds.mjs`, `node test/thoughts.mjs` and `node test/figures.mjs`.
 
 ## 7. Game adapter and plain-script build (written)
 
@@ -116,4 +127,5 @@ matching stress event. Relics: set `civ.relic` (the game's relics.apply does) an
 ## Tests
 
 `node test/sim.mjs` (generic runs, determinism, save/restore), `node test/earth.mjs` (real-history order),
-`node test/minds.mjs` (NPC thoughts), `node test/adapter.mjs` (game contract, after building).
+`node test/minds.mjs` (NPC thoughts), `node test/thoughts.mjs` (thought variety, figures in character),
+`node test/figures.mjs` (figures resisting the witness), `node test/data.mjs` (data integrity), `node test/adapter.mjs` (game contract, after building).

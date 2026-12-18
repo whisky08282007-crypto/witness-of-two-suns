@@ -4467,6 +4467,8 @@ function createHistory(opts = {}) {
     peakPopulation: 3000,
     interventions: 0,
     relics: [],           // { id, year, eraAtArrival, status }
+    figures: {},          // figure id -> { turned, resisted } (how they have answered the witness)
+    figureResistance: opts.figureResistance ?? true,
     trackCursor: 0,       // next index into TRACK (real-history events in date order)
     unlocked: {},         // chained track events unlocked by an earlier choice
     lastEnv: {},
@@ -4652,7 +4654,24 @@ function wrap(state, rng, opts) {
   function resolve(inst, choiceId, byWitness) {
     state.pending = state.pending.filter((e) => e.uid !== inst.uid);
     const def = defFor(inst);
-    const choice = def.choices.find((c) => c.id === choiceId) || def.choices.find((c) => c.id === inst.defaultChoice);
+    let choice = def.choices.find((c) => c.id === choiceId) || def.choices.find((c) => c.id === inst.defaultChoice);
+    // Historical figures can resist the witness, by personality. Choices with their own weighted outcomes
+    // already model this; for the rest, a proud, ambitious figure may simply refuse to be moved.
+    let resisted = false;
+    if (inst.figure && byWitness && state.figureResistance && choice.id !== inst.defaultChoice && !choice.outcomes) {
+      const t = inst.figure.traits, rec = (state.figures[inst.figure.id] ||= { turned: 0, resisted: 0 });
+      const will = t.ambition * 0.4 + t.pride * 0.4 + t.ruthlessness * 0.2;
+      const open = t.curiosity * 0.3 + t.piety * 0.2;
+      const pr = clamp(will - open - 0.1 - 0.08 * (choice.cost || 0) - 0.15 * rec.turned + 0.1 * rec.resisted, 0.03, 0.6);
+      if (rng.chance(pr)) {
+        resisted = true;
+        rec.resisted++;
+        choice = def.choices.find((c) => c.id === inst.defaultChoice);
+      } else {
+        rec.turned++;
+        if (!has('fig:' + inst.figure.id + ':turned')) state.flags['fig:' + inst.figure.id + ':turned'] = state.year;
+      }
+    }
     let text = choice.text;
     let fx = choice.effects;
     let outcomeId = choice.id;
@@ -4662,6 +4681,7 @@ function wrap(state, rng, opts) {
       fx = o.effects;
       if (o.id) outcomeId = o.id;
     }
+    if (resisted) { text = `{figure} will not be moved. ${text}`; outcomeId = 'resisted'; }
     const v = inst.vars;
     const filled = fill(text, v);
     applyEffects(fx, { eventId: inst.id, text: filled });
@@ -4683,6 +4703,7 @@ function wrap(state, rng, opts) {
       big: inst.big,
       date: inst.date,
       figure: inst.figure?.id,
+      resisted,
     };
     state.timeline.push(entry);
     out && out.resolved.push(entry);
@@ -5012,6 +5033,7 @@ function wrap(state, rng, opts) {
         mods: state.mods.map((m) => ({ id: m.id, label: m.label, until: Math.round(m.until) })),
         pressures: { ...(state._p || pressures({})) },
         influence: state.unlimitedInfluence ? Infinity : Math.round(state.influence * 10) / 10,
+        figures: { ...state.figures },
         relics: state.relics.map((r) => ({ id: r.id, name: RELICS[r.id].name, status: r.status })),
         alive: state.alive,
         endCause: state.endCause,
@@ -5129,13 +5151,14 @@ return { createArchive };
 })();
 
 /* ---- minds.js ---- */
-const { createMinds } = (() => {
+const { figureThought, describeFigure, createMinds } = (() => {
 // NPC minds: ordinary people whose thoughts are generated from what they need, feel, believe and
 // remember, not from a script. Historical figures are separate (figures.js); these are everyone else.
 //
 //   const minds = createMinds({ seed, voice? })
 //   minds.spawn(n, civ.getState(), { region? })   -> NPC records (the game owns their position)
 //   minds.tick(dtYears, civ.getState(), tickResult) -> feed every civ.tick() result so people live through events
+//   minds.hear(entries)        -> pass civ.intervene(...).outcome so word of the witness's meddling spreads
 //   minds.think(id)            -> { text, topic, mood } a fresh unscripted thought
 //   minds.react(id, stimulus)  -> thought about something seen: { kind: 'item'|'sky'|'npc'|'witness', itemId?, perceived? }
 //   minds.describe(id)         -> compact prompt for an optional language model to voice the thought
@@ -5150,7 +5173,11 @@ const { createMinds } = (() => {
 
  
 
+
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// "Ying Zheng (First Emperor of Qin)" -> "Ying Zheng"; plain names stay as they are.
+const shortName = (fig) => fig.name.replace(/\s*\(.*\)$/, '');
 
 const ROLES = [
   ['hunter', 'gatherer', 'toolmaker', 'storyteller', 'healer'],
@@ -5215,6 +5242,76 @@ const G = {
     wondrous: ['this {item} can\'t be made by human hands.', 'I\'m afraid to touch the {item}, and afraid not to.'],
     divine: ['the {item} is a gift from {god}. I must kneel.', 'a thing from the sky. A sign. A sign of what?'],
   },
+  // Work talk, by role. Roles not listed fall back to idle lines.
+  work: {
+    hunter: ['the herds moved early this year.', 'I missed an easy throw today. The others laughed.', 'the tracks by the river were fresh. Something big.'],
+    gatherer: ['the good patch of roots by the rocks is picked clean.', 'I know every bush between here and {far}.', 'the berries came late, and sour.'],
+    toolmaker: ['this stone splits badly. I need the dark kind from upriver.', 'my blades are better than my father\'s. He would never say so.'],
+    storyteller: ['the young ones want the story of the long walk again.', 'I changed the ending tonight and nobody noticed.', 'if I forget a story, it is gone from the world.'],
+    healer: ['the fever in the third house is not breaking.', 'I don\'t know what is in this root, but it works.', 'they thank me when they live and blame me when they die.'],
+    farmer: ['the field by the stream floods every spring. Every spring!', 'if the rain holds off one more week we lose the crop.', 'the seed is good this year. I can feel it in my hands.', 'the ox is getting old, and so am I.'],
+    peasant: ['the lord\'s men took a third again.', 'the field by the stream floods every spring.', 'if the rain holds off one more week we lose the crop.', 'my back belongs to the plough and my grain to {ruler}.'],
+    herder: ['two goats wandered off in the night.', 'the grass is thin on the high pasture.', 'a lamb was born backwards. It lived.'],
+    potter: ['the kiln cracked half the batch.', 'the clay from the old pit is the best, and it is nearly gone.', 'I mark my pots so someone will know I made them.'],
+    weaver: ['my fingers know the pattern better than my head.', 'the new dye runs in the rain.'],
+    scribe: ['I copied the same list of grain sacks forty times today.', 'one wrong mark and a man loses his field.', 'I can read the king\'s words. The king cannot.'],
+    priest: ['the offerings were thin this season.', 'people come to the temple only when they are afraid.', 'I said the words. I am not sure anyone heard.'],
+    smith: ['the bellows leak again.', 'good iron sings when you strike it.', 'they want swords, always swords. I would rather make ploughs.'],
+    soldier: ['we march again at first light.', 'nobody tells us why. Just where.', 'the new recruits are children.', 'I have not been paid in three months.'],
+    merchant: ['prices in {far} are double what they are here.', 'the tax collector smiled at me. That is never good.', 'a ship is late. A ship is always late.'],
+    official: ['the registers do not match the villages.', 'everyone above me wants numbers, everyone below wants mercy.'],
+    slave: ['one day I will be free, or my children will.', 'I remember the name of my home. I say it so I don\'t forget.'],
+    teacher: ['the clever pupil never works, the hard worker never learns.', 'I teach what I was taught and hope it is still true.'],
+    monk: ['the bell rang for prayer and my mind was on my supper.', 'I copied a page today that nobody will read for a hundred years.'],
+    artisan: ['the guild sets the price, and the price is too low.', 'my apprentice has better hands than I did.'],
+    scholar: ['the examination is in spring. I know the classics backwards and still I am afraid.', 'the old books contradict each other.'],
+    boatman: ['the river is low. We scrape the bottom.', 'the passengers talk as if I cannot hear.'],
+    printer: ['the type is worn. Every letter E is broken.', 'we printed a pamphlet yesterday. Today the magistrate wants to know who wrote it.'],
+    sailor: ['three months at sea and the biscuits crawl.', 'I have seen the stars of the other side of the world.'],
+    'mill worker': ['the looms never stop, so neither do we.', 'a girl lost two fingers in the carding machine today.', 'the whistle owns my mornings.'],
+    miner: ['the canary is quiet. Too quiet.', 'I have not seen daylight on a weekday since spring.', 'the gas in the lower seam worries me.'],
+    engineer: ['the numbers say it will hold. The numbers are usually right.', 'one bad rivet and the whole thing goes.', 'give me a better metal and I will build you anything.'],
+    clerk: ['ledgers, ledgers, ledgers.', 'the manager made a mistake and signed my name to it.'],
+    'factory worker': ['the line got faster again. The pay did not.', 'they talk about a strike in the canteen.'],
+    nurse: ['we ran out of clean dressings by noon.', 'he asked me to write to his mother. He did not see the reply.'],
+    'telephone operator': ['I connect a hundred voices a day and know none of them.', 'I heard something on a line today I should not have.'],
+    driver: ['the roads are worse every year.', 'I know every pothole in the city by name.'],
+    scientist: ['the result does not replicate. Again.', 'if the data are right, we have been wrong about everything.', 'the grant runs out before the experiment does.'],
+    programmer: ['it works and I don\'t know why. That scares me more than when it breaks.', 'one missing character and the whole system falls over.'],
+    'shop worker': ['the customer is always right, they say. The customer is never right.'],
+    'habitat technician': ['the seals on module three are weeping again.', 'air is a thing you notice only when it runs out.'],
+    pilot: ['the burn was clean. The landing was not.', 'from up there the world looks like it might be all right.'],
+    botanist: ['the wheat grows taller in low gravity and tastes of nothing.', 'one blight and we all starve.'],
+    medic: ['bone loss again. Everyone up here is turning to chalk.'],
+  },
+  // Talk of the times, by era index: what ordinary people of that age actually worried about.
+  times: [
+    ['the old ones say the winters used to be longer.', 'another band camped at our spring. We will have to fight or move.'],
+    ['the headman says we must stay and guard the fields. I miss walking.', 'they say the people in the next valley pen their animals like we pen our grain.'],
+    ['the canal must be dredged again before the flood.', 'the king wants more bricks for the new temple. Always more bricks.', 'they say there are marks that can hold a person\'s words after they die.'],
+    ['the census men came. Now they know how many sons I have.', 'the new coins have the emperor\'s face. He looks nothing like that.', 'they are building a road straight through the old grove.'],
+    ['the pilgrims bring news from {far} and fleas.', 'the plague took half of the next village.', 'the monastery owns the mill, the bridge, and most of us.'],
+    ['a printed book costs less than a cow now. Imagine.', 'they say there are lands across the ocean no one knew about.', 'the new preacher says we can read the holy words ourselves.'],
+    ['the factory pays in coin, not grain. The coin buys less every month.', 'the railway goes to {far} in a day. A day!', 'my cousin went to the city and never wrote.'],
+    ['they say the war will be over by winter. They said that last winter.', 'we have electric light in the street now. The moths love it.', 'a voice came out of the box on the table and sang.'],
+    ['they say one bomb can burn a city. Then why do they need so many?', 'the television shows the moon up close.', 'everyone is buying refrigerators.'],
+    ['the whole world talks at once now and nobody listens.', 'my job may be done by a machine next year.', 'the weather does not behave like it used to.'],
+    ['the ship to the outer station leaves on the third.', 'my daughter was born under a dome. She has never felt wind.'],
+  ],
+  gossip: {
+    low: ['{friend} has not been right since the winter.', 'I saw {friend} crying by the well. I pretended not to.', '{friend} is drinking again.'],
+    mid: ['{friend} said, "{fthought}"', '{friend} told me something odd today: "{fthought}"', '{friend} keeps saying, "{fthought}" I don\'t know what to make of it.'],
+    high: ['{friend} is courting someone, I am sure of it.', '{friend} laughed so hard at supper the whole room joined in.', '{friend} is the happiest I have seen in years.'],
+  },
+  rumour: ['people say the {event} went the way it did because something unseen took a hand.', 'an old woman swears a light stood over {home} the night of {event}.', 'they say {figure} changed course overnight, as if someone whispered to them.', 'the priests call it providence. The soldiers call it luck. I think something is watching.', 'my neighbour says history has a hand on it, like a potter on clay.'],
+  figure: {
+    war: ['{figure} will get us all killed.', 'my son marches for {figure}. I hope {figure} remembers his name.', 'they say {figure} never loses. Everyone loses eventually.'],
+    politics: ['{figure} says the right things. They always do.', 'under {figure} the taxes went up and the roads got better.', 'I heard {figure} speak once. I believed every word for an hour.'],
+    faith: ['{figure} speaks as if Heaven were listening. Maybe it is.', 'they say {figure} wept in the temple.'],
+    science: ['{figure} says the world works like a clock. Then who wound it?', 'my nephew reads everything {figure} writes. I don\'t understand a word.'],
+    culture: ['people quote {figure} at the market now, mostly wrongly.', 'I learned a saying of {figure}\'s by heart.'],
+    any: ['what does {figure} know of people like me?', 'they say {figure} eats off gold plates.', 'I saw {figure} pass once, from a distance. Smaller than I thought.'],
+  },
   witness: ['someone is watching us. I feel it.', 'there is a presence here that is not of this world.', 'I have the oddest feeling of being seen.'],
   close: {
     neurotic: [' I can\'t bear it.', ' What if it gets worse?', ''],
@@ -5224,6 +5321,55 @@ const G = {
     stoic: ['', '', ' So it goes.'],
   },
 };
+
+// Historical figures think in character: lines come from their strongest traits, their documented
+// agenda, and how they have answered the witness so far (state.figures from the engine).
+const FG = {
+  ambition: ['What I hold now is only the beginning.', 'Others are content to keep. I mean to build.', 'Someone will shape this age. Why not me?'],
+  ruthlessness: ['Mercy now means more graves later.', 'Those who stand in the way have chosen their side.', 'A hard thing done quickly is a kindness.'],
+  piety: ['Heaven sees what I do, even when no one else does.', 'I must be worthy of what was entrusted to me.', 'Let me act rightly, and leave the rest to Heaven.'],
+  caution: ['Not yet. Not until I am sure.', 'Haste has ruined better people than me.', 'Every road has a ditch on each side.'],
+  curiosity: ['There is a reason for this, and I will find it.', 'What if everyone before me was simply wrong?', 'I would give a year of my life to understand it.'],
+  pride: ['They will remember my name.', 'I will not be lectured by lesser people.', 'No one else could have done this.'],
+  charisma: ['They will follow if I show them where.', 'A crowd is a single heart, if you know how to speak to it.'],
+  low: { ambition: 'I want nothing that is not already mine.', pride: 'My name matters less than the work.', ruthlessness: 'I cannot bring myself to harm them.', caution: 'If I wait, the moment passes. Act.' },
+  turned: ['Something changed my mind, and I still cannot say what.', 'I chose differently than I meant to. I do not regret it yet.', 'A thought came to me that did not feel like my own.'],
+  resisted: ['A voice keeps urging me otherwise. I will not listen.', 'Whatever is whispering to me, I know my own course.', 'They say I should yield. I never have.'],
+};
+const TRAIT_WORDS = { ambition: 'ambitious', ruthlessness: 'ruthless', piety: 'devout', caution: 'cautious', curiosity: 'curious', pride: 'proud', charisma: 'commanding' };
+const LOW_WORDS = { ambition: 'unambitious', ruthlessness: 'gentle', piety: 'worldly', caution: 'bold', curiosity: 'incurious', pride: 'humble', charisma: 'reserved' };
+
+function figureThought(figId, civState = null, opts = {}) {
+  const fig = FIGURES[figId];
+  if (!fig) return null;
+  const rng = opts.rng || createRng(opts.seed ?? Math.floor(Math.random() * 1e9));
+  const t = fig.traits, rec = civState?.figures?.[figId];
+  const parts = [];
+  // How they have answered the witness colours their thinking most.
+  if (rec && (rec.turned || rec.resisted) && rng.chance(0.5)) parts.push(rng.pick(rec.resisted >= rec.turned ? FG.resisted : FG.turned));
+  const strong = Object.keys(FG).filter((k) => t[k] !== undefined);
+  const k = rng.weighted(strong, (x) => Math.max(0.02, t[x]) ** 2);
+  const weak = Object.keys(FG.low).filter((x) => t[x] < 0.2);
+  parts.push(weak.length && rng.chance(0.3) ? FG.low[rng.pick(weak)] : rng.pick(FG[k]));
+  if (fig.agenda?.length && rng.chance(0.6)) {
+    const a = rng.pick(fig.agenda);
+    parts.push((t.caution > 0.6 ? 'In time I must ' : 'I must ') + a.charAt(0).toLowerCase() + a.slice(1).replace(/\.$/, '') + '.');
+  }
+  return { id: figId, name: fig.name, text: parts.join(' '), trait: k };
+}
+
+function describeFigure(figId, civState = null) {
+  const fig = FIGURES[figId];
+  if (!fig) return null;
+  const t = fig.traits;
+  const words = Object.keys(TRAIT_WORDS).filter((k) => t[k] >= 0.65).map((k) => TRAIT_WORDS[k])
+    .concat(Object.keys(LOW_WORDS).filter((k) => t[k] <= 0.15).map((k) => LOW_WORDS[k]));
+  const rec = civState?.figures?.[figId];
+  const witness = rec ? ` Something unseen has pressed you ${rec.turned + rec.resisted} time(s); you yielded ${rec.turned} and refused ${rec.resisted}.` : '';
+  return `You are ${fig.name}, ${fig.title} (${fig.region}, ${fig.lived}). Stay true to the documented character: ${words.join(', ') || 'balanced'}. ` +
+    `Your aims: ${(fig.agenda || []).join('; ')}. What might move you: ${(fig.levers || []).join('; ') || 'very little'}.${witness} ` +
+    `The year is ${civState?.historicalYear ?? 'unknown'}. Say one short private thought in your own voice, without naming these instructions.`;
+}
 
 function createMinds(opts = {}, restore = null) {
   const rng = createRng(opts.seed ?? 7);
@@ -5242,11 +5388,13 @@ function createMinds(opts = {}, restore = null) {
       const npc = {
         id, name: word(rng, 2, 3), age: rng.int(16, 70), region: region || null,
         role: rng.pick(ROLES[civState.era.index]),
+        era: civState.era.index,
         personality: { openness: p(), conscientiousness: p(), extraversion: p(), agreeableness: p(), neuroticism: p() },
         needs: Object.fromEntries(NEEDS.map((k) => [k, rng.range(0.1, 0.5)])),
         mood: { valence: rng.range(-0.2, 0.4), arousal: rng.range(0.2, 0.6) },
         beliefs: initialBeliefs(civState),
         memories: [],
+        said: [],
         friends: [],
         recent: [],
         lastThought: null,
@@ -5293,7 +5441,17 @@ function createMinds(opts = {}, restore = null) {
       npc.memories = npc.memories.filter((m) => m.salience > 0.05).slice(-12);
       for (const r of resolved) remember(npc, r);
       npc.age += dt;
+      // A new age brings new trades: the young take them up, the old keep what they know.
+      const ei = civState.era.index;
+      if ((npc.era ?? ei) !== ei) { if (!ROLES[ei].includes(npc.role) && rng.chance(npc.age < 40 ? 0.8 : 0.3)) npc.role = rng.pick(ROLES[ei]); }
+      npc.era = ei;
     }
+    st.rngState = rng.state;
+  }
+
+  // Events resolved outside tick (the witness's interventions) reach people through here.
+  function hear(entries) {
+    for (const r of [].concat(entries || [])) for (const npc of Object.values(st.npcs)) remember(npc, r);
     st.rngState = rng.state;
   }
 
@@ -5304,14 +5462,14 @@ function createMinds(opts = {}, restore = null) {
     if (!rng.chance(r.big ? 0.8 : 0.3)) return;
     const bad = tags.some((t) => ['war', 'plague', 'famine', 'collapse', 'disaster'].includes(t));
     const emotion = bad ? -rng.range(0.4, 1) : rng.range(0.1, 0.7);
-    npc.memories.push({ about: r.title, id: r.id, emotion, salience: r.big ? 1 : 0.6, year: r.year });
+    npc.memories.push({ about: r.title, id: r.id, emotion, salience: r.big ? 1 : 0.6, year: r.year, figure: r.figure || null, tags: tags.slice(0, 3) });
     const b = npc.beliefs, d = 0.1 + npc.personality.openness * 0.1;
     if (tags.includes('plague') || tags.includes('disaster')) { b.fateFixed += d; b.endNear += d / 2; }
     if (tags.includes('war')) { b.strangersDanger += d; b.rulerJust -= d / 2; }
     if (tags.includes('science') || tags.includes('discovery')) b.learningGood += d;
     if (tags.includes('faith')) b.sunsDivine += d;
     if (tags.includes('sky')) { b.endNear += d; b.sunsDivine += d / 2; }
-    if (r.intervened) npc.memories.push({ about: 'the feeling that something unseen took a hand', id: 'witness', emotion: 0.2, salience: 0.5, year: r.year });
+    if (r.intervened) npc.memories.push({ about: r.title, id: 'witness', emotion: 0.2, salience: 0.5 + npc.personality.openness * 0.3, year: r.year, figure: r.figure || null });
     for (const k of BELIEFS) b[k] = clamp(b[k], -1, 1);
   }
 
@@ -5332,7 +5490,14 @@ function createMinds(opts = {}, restore = null) {
     if (top) cands.push(['memory', top.salience * (0.5 + Math.abs(top.emotion)) * (0.6 + P.neuroticism)]);
     cands.push(['sky', (pr.omen || 0) * 1.5 + (pr.heat || 0) * 0.5]);
     cands.push(['belief', 0.35 + P.openness * 0.3]);
-    cands.push(['idle', 0.35 + P.openness * 0.2]);
+    cands.push(['idle', 0.25 + P.openness * 0.15]);
+    cands.push(['work', G.work[npc.role] ? 0.45 + P.conscientiousness * 0.3 : 0]);
+    cands.push(['times', 0.3 + P.openness * 0.2]);
+    if (npc.friends.some((f) => st.npcs[f])) cands.push(['gossip', 0.15 + P.extraversion * 0.5]);
+    const rumour = npc.memories.find((m) => m.id === 'witness');
+    if (rumour) cands.push(['rumour', rumour.salience * (0.4 + P.openness * 0.6)]);
+    const fm = npc.memories.find((m) => m.figure && FIGURES[m.figure]);
+    if (fm) cands.push(['figure', fm.salience * 0.6]);
     // Don't dwell on the same topic forever.
     const w = cands.map(([k, v]) => [k, v * (npc.recent.includes(k) ? 0.35 : 1)]);
     return rng.weighted(w, (x) => x[1])[0];
@@ -5367,13 +5532,42 @@ function createMinds(opts = {}, restore = null) {
         break;
       }
       case 'witness': core = rng.pick(G.witness); break;
+      case 'work': core = rng.pick(G.work[npc.role] || G.idle); break;
+      case 'times': core = rng.pick(G.times[civ?.era?.index ?? 0] || G.idle); break;
+      case 'gossip': {
+        const f = st.npcs[rng.pick(npc.friends.filter((x) => st.npcs[x]))];
+        extra.friend = f.name;
+        const band = f.mood.valence < -0.2 ? 'low' : f.mood.valence > 0.3 ? 'high' : 'mid';
+        const quote = band === 'mid' && f.lastCore && !['gossip', 'rumour'].includes(f.recent[0]);
+        if (quote) extra.fthought = f.lastCore;
+        core = rng.pick(G.gossip[band === 'mid' && !quote ? 'low' : band]);
+        break;
+      }
+      case 'rumour': {
+        const m = rng.pick(npc.memories.filter((x) => x.id === 'witness'));
+        extra.event = m.about.replace(/^The /, '');
+        extra.figure = m.figure && FIGURES[m.figure] ? shortName(FIGURES[m.figure]) : 'the ruler';
+        core = rng.pick(G.rumour.filter((l) => m.figure || !l.includes('{figure}')));
+        break;
+      }
+      case 'figure': {
+        const m = rng.weighted(npc.memories.filter((x) => x.figure && FIGURES[x.figure]), (x) => x.salience);
+        extra.figure = shortName(FIGURES[m.figure]);
+        const tag = (m.tags || []).find((t) => G.figure[t]) || 'any';
+        core = rng.pick(rng.chance(0.7) ? G.figure[tag] : G.figure.any);
+        break;
+      }
       default: core = rng.pick(G[topic] || G.idle);
     }
     const band = npc.mood.valence < -0.2 ? 'low' : npc.mood.valence > 0.3 ? 'high' : 'mid';
-    const opener = rng.chance(0.35) ? rng.pick(G.open[band]) : '';
+    let opener = rng.chance(0.35) ? rng.pick(G.open[band]) : '';
+    // Run-on openers ("Sometimes I think ...") only fit plain musings, not reports or quotes.
+    if (opener && !/[.!?]$/.test(opener) && !['belief', 'meaning', 'sky', 'idle', 'hunger', 'safety', 'belonging'].includes(topic)) opener = '';
     if (/[.!?]$/.test(opener) || !opener) core = core.charAt(0).toUpperCase() + core.slice(1);
     let text = `${opener} ${core}${rng.chance(0.5) ? tone(npc) : ''}`.trim();
     const v = vars(npc, extra);
+    const coreFilled = core.replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
+    npc.lastCore = coreFilled.charAt(0).toUpperCase() + coreFilled.slice(1);
     text = text.replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
     text = text.replace(/([.!?]\s+)([a-z])/g, (m, x, y) => x + y.toUpperCase());
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -5383,7 +5577,11 @@ function createMinds(opts = {}, restore = null) {
     const npc = st.npcs[id];
     if (!npc) return null;
     const topic = chooseTopic(npc, stimulus);
-    const text = compose(npc, topic, stimulus);
+    npc.said ||= [];
+    let text = compose(npc, topic, stimulus);
+    // Never say the exact same thing twice in a row of recent thoughts.
+    for (let k = 0; k < 8 && npc.said.includes(text); k++) text = compose(npc, k < 4 ? topic : chooseTopic(npc, stimulus), stimulus);
+    npc.said = [text, ...npc.said].slice(0, 16);
     npc.recent = [topic, ...npc.recent].slice(0, 3);
     npc.lastThought = text;
     st.rngState = rng.state;
@@ -5412,7 +5610,7 @@ function createMinds(opts = {}, restore = null) {
   }
 
   return {
-    spawn, tick, think, describe, thinkVoiced,
+    spawn, tick, hear, think, describe, thinkVoiced,
     react: (id, stimulus) => think(id, stimulus),
     get: (id) => st.npcs[id], all: () => Object.values(st.npcs),
     remove: (id) => { delete st.npcs[id]; },
@@ -5422,7 +5620,7 @@ function createMinds(opts = {}, restore = null) {
 
 createMinds.fromJSON = (json, opts = {}) => createMinds(opts, typeof json === 'string' ? JSON.parse(json) : json);
 
-return { createMinds };
+return { figureThought, describeFigure, createMinds };
 })();
 
 /* ---- adapter.js ---- */
@@ -5594,6 +5792,6 @@ const gameHistory = { setModal: (m) => { modal = m; }, earthYear, fmtY, eraOf, f
 return { gameHistory };
 })();
 
-W2S.historyEngine = { createHistory, createArchive, createMinds, relicsFor, ERAS, STAT_KEYS, STAT_INFO, EVENTS, EVENT_INDEX, TRACK, RELICS, FIGURES, ITEMS, perceive };
+W2S.historyEngine = { createHistory, createArchive, createMinds, figureThought, describeFigure, relicsFor, ERAS, STAT_KEYS, STAT_INFO, EVENTS, EVENT_INDEX, TRACK, RELICS, FIGURES, ITEMS, perceive };
 W2S.history = gameHistory;
 })(typeof window !== 'undefined' ? (window.W2S = window.W2S || {}) : (globalThis.W2S = globalThis.W2S || {}));

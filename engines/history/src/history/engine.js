@@ -53,6 +53,8 @@ export function createHistory(opts = {}) {
     peakPopulation: 3000,
     interventions: 0,
     relics: [],           // { id, year, eraAtArrival, status }
+    figures: {},          // figure id -> { turned, resisted } (how they have answered the witness)
+    figureResistance: opts.figureResistance ?? true,
     trackCursor: 0,       // next index into TRACK (real-history events in date order)
     unlocked: {},         // chained track events unlocked by an earlier choice
     lastEnv: {},
@@ -238,7 +240,24 @@ function wrap(state, rng, opts) {
   function resolve(inst, choiceId, byWitness) {
     state.pending = state.pending.filter((e) => e.uid !== inst.uid);
     const def = defFor(inst);
-    const choice = def.choices.find((c) => c.id === choiceId) || def.choices.find((c) => c.id === inst.defaultChoice);
+    let choice = def.choices.find((c) => c.id === choiceId) || def.choices.find((c) => c.id === inst.defaultChoice);
+    // Historical figures can resist the witness, by personality. Choices with their own weighted outcomes
+    // already model this; for the rest, a proud, ambitious figure may simply refuse to be moved.
+    let resisted = false;
+    if (inst.figure && byWitness && state.figureResistance && choice.id !== inst.defaultChoice && !choice.outcomes) {
+      const t = inst.figure.traits, rec = (state.figures[inst.figure.id] ||= { turned: 0, resisted: 0 });
+      const will = t.ambition * 0.4 + t.pride * 0.4 + t.ruthlessness * 0.2;
+      const open = t.curiosity * 0.3 + t.piety * 0.2;
+      const pr = clamp(will - open - 0.1 - 0.08 * (choice.cost || 0) - 0.15 * rec.turned + 0.1 * rec.resisted, 0.03, 0.6);
+      if (rng.chance(pr)) {
+        resisted = true;
+        rec.resisted++;
+        choice = def.choices.find((c) => c.id === inst.defaultChoice);
+      } else {
+        rec.turned++;
+        if (!has('fig:' + inst.figure.id + ':turned')) state.flags['fig:' + inst.figure.id + ':turned'] = state.year;
+      }
+    }
     let text = choice.text;
     let fx = choice.effects;
     let outcomeId = choice.id;
@@ -248,6 +267,7 @@ function wrap(state, rng, opts) {
       fx = o.effects;
       if (o.id) outcomeId = o.id;
     }
+    if (resisted) { text = `{figure} will not be moved. ${text}`; outcomeId = 'resisted'; }
     const v = inst.vars;
     const filled = fill(text, v);
     applyEffects(fx, { eventId: inst.id, text: filled });
@@ -269,6 +289,7 @@ function wrap(state, rng, opts) {
       big: inst.big,
       date: inst.date,
       figure: inst.figure?.id,
+      resisted,
     };
     state.timeline.push(entry);
     out && out.resolved.push(entry);
@@ -598,6 +619,7 @@ function wrap(state, rng, opts) {
         mods: state.mods.map((m) => ({ id: m.id, label: m.label, until: Math.round(m.until) })),
         pressures: { ...(state._p || pressures({})) },
         influence: state.unlimitedInfluence ? Infinity : Math.round(state.influence * 10) / 10,
+        figures: { ...state.figures },
         relics: state.relics.map((r) => ({ id: r.id, name: RELICS[r.id].name, status: r.status })),
         alive: state.alive,
         endCause: state.endCause,

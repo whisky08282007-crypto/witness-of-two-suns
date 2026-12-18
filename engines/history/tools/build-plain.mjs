@@ -25,7 +25,7 @@ for (const [file, defName] of ORDER) {
   out += `\n/* ---- ${file} ---- */\nconst { ${names.join(', ')} } = (() => {\n${src}\nreturn { ${names.join(', ')} };\n})();\n`;
 }
 out += `
-W2S.historyEngine = { createHistory, createArchive, createMinds, relicsFor, ERAS, STAT_KEYS, STAT_INFO, EVENTS, EVENT_INDEX, TRACK, RELICS, FIGURES, ITEMS, perceive };
+W2S.historyEngine = { createHistory, createArchive, createMinds, figureThought, describeFigure, relicsFor, ERAS, STAT_KEYS, STAT_INFO, EVENTS, EVENT_INDEX, TRACK, RELICS, FIGURES, ITEMS, perceive };
 W2S.history = gameHistory;
 })(typeof window !== 'undefined' ? (window.W2S = window.W2S || {}) : (globalThis.W2S = globalThis.W2S || {}));
 `;
