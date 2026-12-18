@@ -1,0 +1,80 @@
+:root{color-scheme:dark;--bg:#140d1c;--panel:#1e1528;--line:#33263f;--ink:#f3ecf7;--mute:#a796b6;--gold:#ffcf6e;--ember:#ff6a4d;--sea:#5fe0c8;--ui:"Manrope",system-ui,sans-serif;--story:"Spectral",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+button{font:600 15px var(--ui);color:var(--ink);background:#2a1f36;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--sea)}
+button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.on{background:var(--sea);color:#10201d;border-color:var(--sea)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px clamp(14px,3vw,28px);border-bottom:1px solid var(--line)}
+h1{font:700 clamp(28px,4vw,42px)/1.05 var(--story);margin:0;color:var(--ink)}
+header p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl span{color:var(--mute);font-size:14px;margin:0 4px 0 8px}
+.game{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);min-height:calc(100vh - 90px)}
+.stage{position:relative;background:#0b0711;min-height:420px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;pointer-events:none;font-size:14px;color:var(--mute)}
+.hud b{color:var(--ink);font-weight:600}
+.meter{width:min(260px,100%)}
+.meter i{display:block;height:6px;border-radius:3px;background:#2a1f36;overflow:hidden;margin-top:4px}
+.meter i u{display:block;height:100%;width:0;background:var(--sea)}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#2a1f36ee;border:1px solid var(--ember);padding:8px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:18px clamp(14px,2vw,22px);display:flex;flex-direction:column;gap:16px}
+.civ h2{font:700 30px/1.05 var(--story);margin:0}
+.civ .era{color:var(--sea);font-weight:700;margin-top:6px}
+.civ .yr{color:var(--mute);font-size:15px}
+#sky{width:100%;height:120px;border-radius:12px;display:block;background:#000}
+.skycap{color:var(--mute);font-size:14px;margin-top:6px}
+.stats{display:grid;gap:9px}
+.stat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.stat i{height:8px;border-radius:4px;background:#2a1f36;overflow:hidden}
+.stat i u{display:block;height:100%;border-radius:4px}
+.stat b{text-align:right;font-weight:600}
+.witness h3,.chron h3{font:600 15px var(--ui);color:var(--mute);margin:0 0 8px}
+.inf{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.inf s{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--sea)}
+.inf s.f{background:var(--sea)}
+.nudge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nudge button{font-size:14px;padding:4px 6px;line-height:1.2}
+.nudge small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.chron{flex:1;min-height:160px;display:flex;flex-direction:column}
+#log{list-style:none;margin:0;padding:0;overflow-y:auto;max-height:340px;font:15px/1.45 var(--story)}
+#log li{padding:7px 0;border-top:1px solid var(--line)}
+#log li em{display:block;font:600 13px var(--ui);color:var(--mute);font-style:normal}
+#log li.act em{color:var(--sea)}
+#log li.bad em{color:var(--ember)}
+.archive{padding:28px clamp(14px,3vw,28px) 40px;border-top:1px solid var(--line)}
+.archive h2{font:700 clamp(26px,3vw,34px)/1.1 var(--story);margin:0 0 4px}
+.archive>p{color:var(--mute);margin:0 0 18px}
+#arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h4{font:700 22px/1.1 var(--story);margin:0}
+.card .n{color:var(--mute);font-size:13px}
+.card .end{color:var(--ember);font:italic 16px/1.4 var(--story);margin:8px 0}
+.card.left .end{color:var(--sea)}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:14px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);font-style:italic;font-family:var(--story)}
+#modal{position:fixed;inset:0;background:#08050cc4;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:600px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:24px clamp(18px,4vw,30px)}
+.box h2{font:700 clamp(28px,4vw,38px)/1.08 var(--story);margin:0 0 6px}
+.box .echo{color:var(--gold);font-size:14px;font-weight:600;margin-bottom:12px}
+.box p{font:17px/1.55 var(--story);margin:0 0 12px}
+.box .when{color:var(--mute);font-size:14px;margin-bottom:4px}
+.choices{display:grid;gap:8px;margin-top:16px}
+.choices button{text-align:left;padding:10px 14px;line-height:1.35;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.choices button small{color:var(--mute);font-weight:400;display:block;font-size:13px}
+.cost{flex:none;color:var(--sea);font-size:13px;white-space:nowrap}
+.box .out{border-left:3px solid var(--sea);padding-left:14px}
+.box .bad{border-color:var(--ember)}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}.stage{min-height:62vh}.side{border-left:0;border-top:1px solid var(--line)}#log{max-height:260px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.relh{font:600 18px var(--ui);margin:20px 0 4px;color:var(--gold)}
+.box .hint{font:15px/1.5 var(--ui);color:var(--mute)}
+#relic{color:var(--gold);font-size:14px;font-weight:600;margin-top:4px}
+#relic:empty{display:none}

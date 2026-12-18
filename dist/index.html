@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witness of Two Suns</title>
+<meta name="claude:search" content="A browser game where you watch a planet orbiting two suns under real three-body gravity while a civilization on it lives through eras modeled on human history. You can intervene in turning points like plagues, wars and inventions, changing what happens. When a sun comes too close and strips the atmosphere, the civilization ends and is recorded in an archive, and you may carry one object, like a book or a rifle, into the next civilization. Space simulation, god game, alternate history.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140d1c;--panel:#1e1528;--line:#33263f;--ink:#f3ecf7;--mute:#a796b6;--gold:#ffcf6e;--ember:#ff6a4d;--sea:#5fe0c8;--ui:"Manrope",system-ui,sans-serif;--story:"Spectral",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+button{font:600 15px var(--ui);color:var(--ink);background:#2a1f36;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--sea)}
+button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.on{background:var(--sea);color:#10201d;border-color:var(--sea)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px clamp(14px,3vw,28px);border-bottom:1px solid var(--line)}
+h1{font:700 clamp(28px,4vw,42px)/1.05 var(--story);margin:0;color:var(--ink)}
+header p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl span{color:var(--mute);font-size:14px;margin:0 4px 0 8px}
+.game{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);min-height:calc(100vh - 90px)}
+.stage{position:relative;background:#0b0711;min-height:420px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;pointer-events:none;font-size:14px;color:var(--mute)}
+.hud b{color:var(--ink);font-weight:600}
+.meter{width:min(260px,100%)}
+.meter i{display:block;height:6px;border-radius:3px;background:#2a1f36;overflow:hidden;margin-top:4px}
+.meter i u{display:block;height:100%;width:0;background:var(--sea)}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#2a1f36ee;border:1px solid var(--ember);padding:8px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:18px clamp(14px,2vw,22px);display:flex;flex-direction:column;gap:16px}
+.civ h2{font:700 30px/1.05 var(--story);margin:0}
+.civ .era{color:var(--sea);font-weight:700;margin-top:6px}
+.civ .yr{color:var(--mute);font-size:15px}
+#sky{width:100%;height:120px;border-radius:12px;display:block;background:#000}
+.skycap{color:var(--mute);font-size:14px;margin-top:6px}
+.stats{display:grid;gap:9px}
+.stat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.stat i{height:8px;border-radius:4px;background:#2a1f36;overflow:hidden}
+.stat i u{display:block;height:100%;border-radius:4px}
+.stat b{text-align:right;font-weight:600}
+.witness h3,.chron h3{font:600 15px var(--ui);color:var(--mute);margin:0 0 8px}
+.inf{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.inf s{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--sea)}
+.inf s.f{background:var(--sea)}
+.nudge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nudge button{font-size:14px;padding:4px 6px;line-height:1.2}
+.nudge small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.chron{flex:1;min-height:160px;display:flex;flex-direction:column}
+#log{list-style:none;margin:0;padding:0;overflow-y:auto;max-height:340px;font:15px/1.45 var(--story)}
+#log li{padding:7px 0;border-top:1px solid var(--line)}
+#log li em{display:block;font:600 13px var(--ui);color:var(--mute);font-style:normal}
+#log li.act em{color:var(--sea)}
+#log li.bad em{color:var(--ember)}
+.archive{padding:28px clamp(14px,3vw,28px) 40px;border-top:1px solid var(--line)}
+.archive h2{font:700 clamp(26px,3vw,34px)/1.1 var(--story);margin:0 0 4px}
+.archive>p{color:var(--mute);margin:0 0 18px}
+#arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h4{font:700 22px/1.1 var(--story);margin:0}
+.card .n{color:var(--mute);font-size:13px}
+.card .end{color:var(--ember);font:italic 16px/1.4 var(--story);margin:8px 0}
+.card.left .end{color:var(--sea)}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:14px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);font-style:italic;font-family:var(--story)}
+#modal{position:fixed;inset:0;background:#08050cc4;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:600px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:24px clamp(18px,4vw,30px)}
+.box h2{font:700 clamp(28px,4vw,38px)/1.08 var(--story);margin:0 0 6px}
+.box .echo{color:var(--gold);font-size:14px;font-weight:600;margin-bottom:12px}
+.box p{font:17px/1.55 var(--story);margin:0 0 12px}
+.box .when{color:var(--mute);font-size:14px;margin-bottom:4px}
+.choices{display:grid;gap:8px;margin-top:16px}
+.choices button{text-align:left;padding:10px 14px;line-height:1.35;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.choices button small{color:var(--mute);font-weight:400;display:block;font-size:13px}
+.cost{flex:none;color:var(--sea);font-size:13px;white-space:nowrap}
+.box .out{border-left:3px solid var(--sea);padding-left:14px}
+.box .bad{border-color:var(--ember)}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}.stage{min-height:62vh}.side{border-left:0;border-top:1px solid var(--line)}#log{max-height:260px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.relh{font:600 18px var(--ui);margin:20px 0 4px;color:var(--gold)}
+.box .hint{font:15px/1.5 var(--ui);color:var(--mute)}
+#relic{color:var(--gold);font-size:14px;font-weight:600;margin-top:4px}
+#relic:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Witness of Two Suns</h1>
+    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them.</p>
+  </div>
+  <div class="ctrl" id="ctrl">
+    <button id="pause" aria-label="Pause or resume">Pause</button>
+    <span>Speed</span>
+    <button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
+    <span>View</span>
+    <button id="follow">Follow planet</button>
+  </div>
+</header>
+
+<main class="game">
+  <section class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div class="hud">
+      <div><b id="sysname">System</b><br><span id="sysdesc"></span></div>
+      <div class="meter"><span>Nearest sun <b id="near">–</b></span><i><u id="dang"></u></i></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="civ">
+      <h2 id="cname">–</h2>
+      <div class="era" id="cera">–</div>
+      <div class="yr" id="cyear">–</div>
+      <div id="relic"></div>
+    </div>
+    <div>
+      <canvas id="sky"></canvas>
+      <div class="skycap" id="skycap">–</div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="witness">
+      <h3>Your influence as witness</h3>
+      <div class="inf" id="inf"></div>
+      <div class="nudge">
+        <button id="n-k">Inspire<small>knowledge · 2</small></button>
+        <button id="n-s">Calm<small>stability · 2</small></button>
+        <button id="n-r">Shelter<small>resilience · 2</small></button>
+      </div>
+    </div>
+    <div class="chron">
+      <h3>Chronicle</h3>
+      <ul id="log"></ul>
+    </div>
+  </aside>
+</main>
+
+<section class="archive">
+  <h2>Archive of civilizations</h2>
+  <p>Every people you have witnessed, how far they came, and what ended them.</p>
+  <div id="arch"></div>
+</section>
+
+<div id="modal" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* src/physics.js */
+// physics.js — the three-body system: two suns and one planet under Newtonian gravity.
+// Units: G = 1, gold sun mass = 1, distances in "planet orbit radii". No DOM access here.
+// Exposes W2S.physics. See DESIGN.md for the contract.
+(function (W2S) {
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const SUN = ['gold sun', 'ember sun'];
+  const SUNCOL = [[255, 214, 120], [255, 112, 80]];
+  const SOFT = 1e-4;          // gravitational softening (squared length)
+  const STRIP = 3.2;          // atmosphere is torn away inside STRIP × sun radius
+  const VOID = 30;            // farther than this from the suns' barycentre = ejected
+
+  // Two suns on an eccentric orbit, both placed at apoapsis on the x axis.
+  function binary(mA, mB, a, e) {
+    const M = mA + mB, ra = a * (1 + e), v = Math.sqrt(M * (1 - e) / (a * (1 + e)));
+    return { xA: -ra * mB / M, xB: ra * mA / M, vA: -v * mB / M, vB: v * mA / M };
+  }
+
+  // Random system. 'S' = wide pair, planet orbits the gold sun. 'P' = close pair, planet orbits both.
+  function rawSystem() {
+    const fam = Math.random() < 0.7 ? 'S' : 'P', mA = 1, mB = rnd(0.35, 0.9);
+    let b, desc;
+    if (fam === 'S') {
+      const a = rnd(2.9, 4.2), e = rnd(0.05, 0.45), q = binary(mA, mB, a, e);
+      const r = rnd(0.85, 1.1), ang = rnd(0, 6.2832), vp = Math.sqrt(mA / r);
+      b = [{ m: mA, x: q.xA, y: 0, vx: 0, vy: q.vA }, { m: mB, x: q.xB, y: 0, vx: 0, vy: q.vB },
+        { m: 3e-6, x: q.xA + r * Math.cos(ang), y: r * Math.sin(ang), vx: -vp * Math.sin(ang), vy: q.vA + vp * Math.cos(ang) }];
+      desc = `Wide pair · the planet circles the gold sun · eccentricity ${e.toFixed(2)}`;
+    } else {
+      const a = rnd(0.6, 1.0), e = rnd(0, 0.4), q = binary(mA, mB, a, e), M = mA + mB;
+      const r = rnd(1.8, 2.6) * a, ang = rnd(0, 6.2832), vp = Math.sqrt(M / r) * rnd(0.96, 1.03);
+      b = [{ m: mA, x: q.xA, y: 0, vx: 0, vy: q.vA }, { m: mB, x: q.xB, y: 0, vx: 0, vy: q.vB },
+        { m: 3e-6, x: r * Math.cos(ang), y: r * Math.sin(ang), vx: -vp * Math.sin(ang), vy: vp * Math.cos(ang) }];
+      desc = `Close pair · the planet circles both suns · eccentricity ${e.toFixed(2)}`;
+    }
+    b[0].r = 0.1; b[1].r = 0.1 * Math.pow(mB, 0.8);
+    for (const s of [b[0], b[1]]) s.strip = STRIP * s.r;
+    const S = { fam, desc, b, t: 0, LB: Math.pow(mB, 3.2), norm: 1, darkT: 0, hotT: 0, dying: null, warn: [0, 0] };
+    S.norm = 1 / fluxRaw(S);
+    return S;
+  }
+
+  function fluxRaw(S) {
+    const [A, B, p] = S.b;
+    return 1 / ((p.x - A.x) ** 2 + (p.y - A.y) ** 2) + S.LB / ((p.x - B.x) ** 2 + (p.y - B.y) ** 2);
+  }
+  // Sunlight on the planet relative to its starting value (1 = baseline).
+  const flux = S => S.norm * fluxRaw(S);
+
+  function acc(b) {
+    for (const p of b) { p.ax = 0; p.ay = 0; }
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+      const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y, d2 = dx * dx + dy * dy + SOFT, inv = 1 / (d2 * Math.sqrt(d2));
+      b[i].ax += dx * inv * b[j].m; b[i].ay += dy * inv * b[j].m;
+      b[j].ax -= dx * inv * b[i].m; b[j].ay -= dy * inv * b[i].m;
+    }
+  }
+
+  // Returns a cause string like 'strip0', 'shear1', 'collide0', 'void', or null.
+  function checkDeath(S) {
+    const b = S.b, p = b[2]; if (p.gone) return null;
+    for (let i = 0; i < 2; i++) {
+      const d = dist(p, b[i]);
+      if (d < b[i].r * 1.05) {
+        if (S.dying) { S.dying.cause = 'collide'; S.dying.sun = i; p.gone = i + 1; }
+        return 'collide' + i;
+      }
+      if (d < b[i].strip) {
+        const o = b[1 - i], ai = b[i].m / (d * d), ao = o.m / dist(p, o) ** 2;
+        return (ao / ai > 0.25 ? 'shear' : 'strip') + i;
+      }
+    }
+    const M = b[0].m + b[1].m, cx = (b[0].x * b[0].m + b[1].x * b[1].m) / M, cy = (b[0].y * b[0].m + b[1].y * b[1].m) / M;
+    if (Math.hypot(p.x - cx, p.y - cy) > VOID) return 'void';
+    return null;
+  }
+
+  // Advance T sim units with adaptive kick-drift-kick leapfrog. Returns a death cause or null.
+  // While S.dying is set, keeps integrating (for the death animation) and never returns a cause.
+  function advance(S, T) {
+    const b = S.b, end = S.t + T; acc(b);
+    while (S.t < end) {
+      const p = b[2], md = Math.min(dist(p, b[0]), dist(p, b[1]), dist(b[0], b[1]));
+      const dt = Math.min(end - S.t, Math.max(2e-5, 0.005 * Math.min(1, md ** 1.5)));
+      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; q.x += q.vx * dt; q.y += q.vy * dt; }
+      acc(b);
+      for (const q of b) { q.vx += q.ax * dt / 2; q.vy += q.ay * dt / 2; }
+      S.t += dt;
+      if (p.gone) { const s = b[p.gone - 1]; p.x = s.x; p.y = s.y; p.vx = s.vx; p.vy = s.vy; }
+      const c = checkDeath(S);
+      if (c && !S.dying) return c;
+    }
+    return null;
+  }
+
+  // A system guaranteed to survive its first 120 sim units (deterministic re-run from a snapshot).
+  function makeSystem() {
+    for (let k = 0; k < 40; k++) {
+      const S = rawSystem(), snap = JSON.stringify(S);
+      if (!advance(S, 120)) return JSON.parse(snap);
+    }
+    return rawSystem();
+  }
+
+  W2S.physics = { SUN, SUNCOL, makeSystem, advance, flux, dist };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
+/* src/history.js */
+// history.js — the civilization: stats, eras, the Earth-history timeline and the turning-point events.
+// Pure data + functions on a plain-JSON civ object. No DOM, no physics access (sunlight arrives via env).
+// Exposes W2S.history. See DESIGN.md for the contract.
+(function (W2S) {
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Knowledge (0..100) -> the Earth year at which humanity reached the same stage.
+  const YM = [[0, -10500], [1, -10000], [5, -4500], [10, -3200], [14, -1754], [18, -1177], [22, -500], [26, -48], [30, 476], [36, 1347], [42, 1440], [46, 1492], [52, 1633], [58, 1760], [64, 1789], [68, 1914], [72, 1939], [76, 1945], [80, 1962], [84, 1969], [88, 1995], [92, 2025], [96, 2080], [100, 2150]];
+  function earthYear(K) { for (let i = 1; i < YM.length; i++) if (K <= YM[i][0]) { const [a, ya] = YM[i - 1], [b, yb] = YM[i]; return ya + (yb - ya) * (K - a) / (b - a); } return 2150; }
+  function slope(K) { for (let i = 1; i < YM.length; i++) if (K < YM[i][0]) { const [a, ya] = YM[i - 1], [b, yb] = YM[i]; return (yb - ya) / (b - a); } return 15; }
+  const fmtY = y => { y = Math.round(y); return y < 0 ? `${(-y).toLocaleString()} BCE` : `${y} CE`; };
+  const ERAS = [[0, 'Age of first fields'], [10, 'Bronze age'], [20, 'Classical age'], [30, 'Middle ages'], [44, 'Age of sail'], [57, 'Industrial age'], [75, 'Atomic age'], [86, 'Information age'], [95, 'Starfaring age']];
+  const eraOf = K => ERAS.filter(e => K >= e[0]).pop()[1];
+  const SYL = ['ka', 've', 'lo', 'ri', 'sa', 'tu', 'men', 'or', 'an', 'ish', 'el', 'dra', 'qu', 'zo', 'na', 'th', 'ul', 'ae', 'bri', 'sol', 'ny', 'ir', 'vo'];
+  function civName() { let s = ''; const n = Math.random() < 0.5 ? 2 : 3; for (let i = 0; i < n; i++) s += SYL[Math.floor(Math.random() * SYL.length)]; return s[0].toUpperCase() + s.slice(1); }
+
+  // Apply an effect object. pop multiplies population, rate multiplies research speed, flag sets flags.
+  function fx(c, o) {
+    if (!o) return;
+    if (o.K) c.K = clamp(c.K + o.K, 0, 100);
+    if (o.pop) c.pop *= o.pop;
+    if (o.stab) c.stab = clamp(c.stab + o.stab, 0, 100);
+    if (o.res) c.res = clamp(c.res + o.res, 0, 100);
+    if (o.rate) c.rate *= o.rate;
+    if (o.flag) for (const f of [].concat(o.flag)) c.flags[f] = 1;
+  }
+
+  // Events. k = knowledge at which it fires. when(c) = optional condition (skipped forever if false).
+  // Choice: C(label, cost in influence, short note, effects, outcome text, isBad). Choice 0 is always "Only watch"
+  // = what happened on Earth. A choice with eff/out null is resolved by special().
+  const C=(label,cost,note,eff,out,bad)=>({label,cost,note,eff,out,bad});
+  const EVENTS=[
+   {id:'sowing',k:1,title:'The first sowing',echo:'Agriculture in the Fertile Crescent, c. 10,000 BCE',
+    text:c=>`Bands of foragers on the river plains notice that seeds dropped near camp come back as food. A few families are thinking of staying put.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:1,pop:1.2},'They settle, slowly. Villages appear along the rivers.'),
+        C('Lead them to the floodplains',1,'More food, more people',{K:2,pop:1.6,stab:5},'The floodplains feed ten times as many. Villages swell into towns.'),
+        C('Keep them wandering',1,'Fewer people, but they learn the sky',{K:-.5,res:15,flag:'nomad'},'They stay nomads longer. Fewer of them, but they move with the suns and survive bad seasons.')]},
+   {id:'stones',k:5,title:'Stones that count the suns',echo:'Megalithic observatories, c. 4500–2500 BCE',
+    text:c=>`Priests raise rings of standing stones to mark where each sun rises. Their calendars keep failing, because the two suns never repeat the same dance.`,
+    ch:[C('Only watch',0,'History as on Earth',{stab:5},'The rings become temples more than instruments.'),
+        C('Show them the pattern',2,'Big boost to resilience',{K:1,res:20,flag:'astronomy'},'A priest-astronomer grasps that the suns pull on each other. Her tables begin to warn of hard seasons.')]},
+   {id:'writing',k:10,title:'Marks pressed in clay',echo:'Cuneiform writing, Sumer, c. 3200 BCE',
+    text:c=>`Temple accountants invent marks for grain and debts. Only trained scribes may learn them.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:2},'Writing stays a priestly craft for a thousand years.'),
+        C('Teach it to the traders',1,'Faster progress, some unrest',{K:4,stab:-3,flag:'literacy'},'Merchants carry the marks everywhere: contracts, letters, the first poems.')]},
+   {id:'law',k:14,title:'A king carves the law',echo:'Code of Hammurabi, c. 1754 BCE',
+    text:c=>`A king has his laws cut into a stone pillar in the market so anyone can read them. They are harsh: an eye for an eye.`,
+    ch:[C('Only watch',0,'History as on Earth',{stab:8},'Order, kept by fear.'),
+        C('Soften the code',1,'Stronger, fairer society',{stab:14,rate:1.03},'The pillar speaks of repayment, not revenge. People begin to trust the courts.'),
+        C('Topple the pillar',1,'Strongmen rule',{stab:-10,flag:'lawless'},'Judges rule as they please. Warlords thrive.',1)]},
+   {id:'collapse',k:18,title:'Raiders from the sea',echo:'Late Bronze Age collapse, c. 1177 BCE',
+    text:c=>`Drought, earthquakes and raiders from the sea strike the bronze kingdoms at once. One trade route after another goes silent.`,
+    ch:[C('Only watch',0,'History as on Earth',{pop:.75,K:-3,stab:-15},'Palaces burn. Several kingdoms forget how to write for centuries.',1),
+        C('Warn the port kings',2,'Avert most of the collapse',{pop:.95,stab:-3},'Granaries are filled and harbors walled. The kingdoms bend but do not break.')]},
+   {id:'axial',k:22,title:'The age of questions',echo:'Axial Age philosophers, c. 500 BCE',
+    text:c=>`In several cities at once, teachers start asking what is good and what is true, without asking the priests first.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:3},'Schools of thought multiply and argue.'),
+        C('Encourage the doubter',1,'A habit of evidence',{K:3,rate:1.08,flag:'reason'},'One teacher insists every claim be tested. The idea of evidence is born early.'),
+        C('Silence the doubter',1,'Calm, but slower',{K:-1,stab:10,rate:.95},'The priests win. The cities grow quiet.')]},
+   {id:'library',k:26,title:'The great library is burning',echo:'Library of Alexandria, from 48 BCE',
+    text:c=>`Fire spreads from the harbor into the largest collection of scrolls on ${esc(c.name)}.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:-2},'Centuries of writing turn to ash.',1),
+        C('Save the scrolls',2,'Later science comes sooner',{K:2,rate:1.05,flag:'library'},'Copies are carried out in time. Scholars a thousand years later will build on them.')]},
+   {id:'empire',k:30,title:'The old empire falls',echo:'Fall of the Western Roman Empire, 476 CE',
+    text:c=>`The empire that united the coasts is bankrupt, and its border armies are led by outsiders.`,
+    ch:[C('Only watch',0,'History as on Earth',{stab:-15,K:-2,pop:.85},'The empire shatters into kingdoms. Roads crumble. A long dim age begins.',1),
+        C('Prop it up',3,'Order, but stagnation',{stab:10,rate:.9,flag:'stagnant'},'The empire limps on for centuries. Safe, rigid, slow.'),
+        C('Welcome the newcomers',2,'The empire transforms',{stab:5,pop:1.05},'Outsiders become citizens. The empire changes rather than dies.')]},
+   {id:'plague',k:36,title:'The black sickness',echo:'The Black Death, 1347 CE',
+    text:c=>`Ships from the east carry a fever. Fleas on rats spread it. Within months the cities are emptying.`,
+    ch:[C('Only watch',0,'History as on Earth',{pop:.65,stab:-10},'A third of all people die.',1),
+        C('Quarantine the ports',1,'Fewer deaths',{pop:.85},'Ships wait forty days at anchor. Many still die, but far fewer.'),
+        C('Reveal the fleas',3,'Contain it, learn contagion',{pop:.95,K:2,flag:'germs'},'A physician sees the pattern. Rat-catching and quarantine stop it, and an idea of contagion takes root.')]},
+   {id:'press',k:42,title:'The moving letters',echo:"Gutenberg's printing press, c. 1440",
+    text:c=>`A goldsmith builds a press with movable metal letters. Books could become cheap.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:3,stab:-5},'Books spread, and so do arguments.'),
+        C('Spread it to every city',1,'Knowledge explodes',{K:5,stab:-8,rate:1.05},'Within a generation every city has presses.'),
+        C('Break the press',1,'Books stay rare',{K:-2,stab:5,rate:.93},'Books remain rare and holy.')]},
+   {id:'ships',k:46,title:'Ships beyond the horizon',echo:'Columbus and the great dying, 1492',
+    text:c=>`Sailors reach a continent no one on their side knew. Its people have never met the sailors' diseases.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:3,pop:.9,stab:-5},'Disease and conquest kill most of the far continent. Empires grow rich on it.',1),
+        C('Carry the cure along',2,'Two worlds meet without catastrophe',{K:3,stab:5,flag:'gentle'},'The sailors arrive ready to isolate the sick. The two worlds meet and trade instead of dying.'),
+        C('Turn the fleet back',1,'The ocean stays a wall',{K:-1},'The ocean remains a wall for another century.')]},
+   {id:'lens',k:52,title:"The heretic's lenses",echo:"Galileo's trial, 1633",
+    text:c=>`An astronomer turns a spyglass to the suns and finds they move as no scripture says. He is put on trial.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:2},'He recants and is confined. The idea survives anyway.'),
+        C('Protect him',1,'Better science of the sky',{K:3,res:10,flag:'astronomy'},'He keeps working in the open. The motion of the two suns is charted properly.')]},
+   {id:'steam',k:58,title:'Steam and soot',echo:'Industrial Revolution, from c. 1760',
+    text:c=>`Coal-fired engines pump mines, spin cloth and pull carts on rails. Smoke covers the cities.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:5,pop:1.3,flag:'carbon'},'Industry roars. Cities double. The air fills with carbon.'),
+        C('Seed cleaner engines',2,'Slower, cleaner growth',{K:3,pop:1.2},'Wind and water power grow alongside coal. The sky stays clear.')]},
+   {id:'revolution',k:64,title:'The crowd storms the fortress',echo:'French Revolution, 1789',
+    text:c=>`Bread is expensive and the king is broke. A crowd seizes a prison fortress in the capital.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:2,stab:-12},'A republic, then a terror, then an emperor.'),
+        C('Stop the terror',2,'The republic holds',{K:2,stab:5,flag:'republic'},'The republic survives without the blade.'),
+        C('Save the king',1,'An uneasy monarchy',{stab:-3},'The monarchy survives, nervous and brittle.')]},
+   {id:'shot',k:68,title:'A shot in a southern city',echo:'Assassination of Archduke Franz Ferdinand, 1914',
+    text:c=>`The heir to an empire's throne takes a wrong turn in his motorcade. A young gunman is standing right there.`,
+    ch:[C('Only watch',0,'History as on Earth',{pop:.97,stab:-15,flag:'greatwar'},'Alliances drag the world into a war of trenches.',1),
+        C('Jam the pistol',3,'Prevent the great war',{flag:'tension'},'The heir lives. The alliances stay tense, but there is no war.')]},
+   {id:'war2',k:72,title:'The painter who failed',echo:'Rise of Hitler and the Second World War, 1933–1945',when:c=>c.flags.greatwar,
+    text:c=>`Defeat and depression make a nation listen to an angry man who blames everyone else. He wants another war.`,
+    ch:[C('Only watch',0,'History as on Earth',{pop:.96,stab:-10,K:3},'The second war kills tens of millions and ends with terrible new weapons.',1),
+        C('Let him into art school',3,'No second world war',{stab:5},'He becomes a mediocre painter. Bitter politics, but no world war.')]},
+   {id:'empires',k:72,title:'Empires grind on',echo:'What if 1914 had never happened',when:c=>!c.flags.greatwar,
+    text:c=>`With no great war, the old empires still stand and still hold colonies by force. Pressure is building.`,
+    ch:[C('Only watch',0,'Let it play out',{stab:-6,K:2},'A string of colonial wars, but no world war.'),
+        C('Push for independence',2,'Peaceful end of empire',{stab:8,K:2},'The empires let their colonies go without a fight.')]},
+   {id:'atom',k:76,title:'Splitting the atom',echo:'The Manhattan Project, 1945',
+    text:c=>`Physicists realize a chain reaction could release enormous energy. A government wants a bomb.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:4,flag:'bomb'},'Two cities are destroyed. The world now owns a weapon that can end it.',1),
+        C('Hide the equation',2,'Reactors, no bombs',{K:1},'The physicists stay quiet. Reactors come later. Bombs never do.'),
+        C('Give it to everyone',1,'Peace through fear',{K:4,stab:-5,flag:['bomb','manybombs']},'Every power gets the bomb at once. Fear keeps an uneasy peace.')]},
+   {id:'thirteen',k:80,title:'Thirteen days',echo:'Cuban Missile Crisis, 1962',when:c=>c.flags.bomb,
+    text:c=>`Missiles are found near a rival's coast. Warships face off. A submarine under depth charges carries a nuclear torpedo, and three officers must agree to fire it.`,
+    ch:[C('Only watch',0,'On Earth one officer refused',null,null),
+        C("Steady the officer's hand",2,'Guarantee peace',{stab:8},'He refuses, as on Earth. The crisis ends with a phone call.')]},
+   {id:'space',k:84,title:'Leaving the cradle',echo:'Sputnik and the Moon landings, 1957–1969',
+    text:c=>`Rockets built for war now carry machines, then people, above the sky.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:3,res:10},'Satellites watch the suns. Scientists start to model where they will go.'),
+        C('Show them the coming orbits',3,'Huge resilience',{K:3,res:30,flag:'forecast'},'Their computers run the three bodies forward. They know when danger is coming.')]},
+   {id:'web',k:88,title:'The thinking web',echo:'The internet, 1990s',
+    text:c=>`Computers everywhere are linked into one network. Anyone can publish anything.`,
+    ch:[C('Only watch',0,'History as on Earth',{K:3,stab:-5},'Knowledge flows freely. So do lies.'),
+        C('Teach them to check sources',1,'Calmer information age',{K:3,stab:3},'A habit of verification spreads with the network.')]},
+   {id:'warming',k:92,title:'The warming',echo:'Climate change, today',when:c=>c.flags.carbon,
+    text:c=>`Two centuries of burning coal and oil have thickened the air. Their world warms on top of whatever the suns do.`,
+    ch:[C('Only watch',0,'Where Earth is now',{res:-15,stab:-8},'Agreements are signed, then broken. The world warms.',1),
+        C('Inspire a real accord',3,'They keep their promises',{stab:5},'The nations actually keep their word. The air begins to clear.')]},
+   {id:'arks',k:96,title:'The ark ships',echo:"Beyond Earth's history so far",
+    text:c=>`Engineers propose ships that could carry a whole people to another star, away from the two suns. It would take everything they have.`,
+    ch:[C('Only watch',0,'They decide for themselves',null,null),
+        C('Unite them behind it',2,'Build the arks quickly',{stab:10,rate:1.2,flag:'arks'},'Every nation joins. The shipyards glow in orbit.')]},
+  ];
+  // Outcomes that depend on the civilization's state
+  function special(ev,c){
+    if(ev.id==='thirteen'){
+      const risk=c.stab<35||(c.flags.manybombs&&c.stab<45);
+      if(risk){fx(c,{pop:.35,K:-20,stab:-30,flag:'nuked'});return ['This time the second officer agrees. The torpedo fires, and the exchange that follows burns most of the cities.',1]}
+      fx(c,{stab:5});return ['One officer refuses to fire. The crisis ends with a phone call, as it did on Earth.',0];
+    }
+    if(ev.id==='arks'){
+      if(c.stab>=45){fx(c,{flag:'arks'});return ['After long debate they vote to build. The shipyards rise in orbit.',0]}
+      fx(c,{flag:'arks',rate:.6});return ['Factions fight over the cost. Construction crawls.',1];
+    }
+  }
+  const SKY={
+   hot:{title:'The sky turns to fire',echo:'No Earth parallel: a sun swings close',text:c=>`One of the suns has swung near. Rivers shrink, crops burn, and the old prayers do nothing.`},
+   cold:{title:'The long winter',echo:'Little Ice Age, magnified',text:c=>`Both suns have drifted far away. Snow falls in summer and the harbors freeze.`},
+  };
+  const skyCh=[C('Only watch',0,'They endure what they can',null,'They endure what they can.'),
+    C('Lead them underground',2,'Large resilience boost',{res:20},'They dig cellars, then tunnels, then whole towns beneath the ground.'),
+    C('Teach them to store grain',1,'Some resilience',{res:10,stab:3},'Granaries rise in every town. Fewer starve.')];
+
+  /* ---------------- Civilization model ---------------- */
+  function makeCiv(n) {
+    return { n, name: civName(), K: 0, pop: 4, peak: 4, stab: 55, res: 10, rate: 1, year: 0, flags: {}, done: [], acts: [], log: [], lastCol: -99, infT: 0, relic: null };
+  }
+  // Climate stress from sunlight: 0 inside the comfortable band, up to 2 at the extremes.
+  const severity = f => clamp(f < 0.55 ? (0.55 - f) / 0.4 : f > 1.9 ? (f - 1.9) / 2.2 : 0, 0, 2);
+  const popCap = K => 4 + 0.8 * K * K; // millions
+
+  // Advance the civilization dt sim units. env = { flux, severity, t }.
+  // Returns 'silent' | 'departed' | 'collapse' | null. ('collapse' = a civil war happened this tick; not an ending.)
+  function tickCiv(c, env, dt) {
+    const s = env.severity;
+    const clim = Math.max(0, 1 - 1.1 * s), stabF = 0.45 + c.stab / 100;
+    c.K = clamp(c.K + 0.15 * clim * stabF * c.rate * dt, 0, c.flags.arks ? 100 : 99.5);
+    if (s > 1) c.K = Math.max(0, c.K - 0.02 * (s - 1) * (1 - c.res / 120) * dt);
+    if (s < 0.2) c.pop += 0.04 * c.pop * (1 - c.pop / popCap(c.K)) * dt;
+    c.pop *= Math.exp(-0.06 * s ** 1.5 * (1 - c.res / 130) * dt);
+    c.peak = Math.max(c.peak, c.pop);
+    c.stab = clamp(c.stab + ((55 - c.stab) * 0.01 - s * 1.5) * dt, 0, 100);
+    c.res = Math.max(c.res, 10 + c.K * 0.3);
+    c.year += slope(c.K) * 0.17 * dt;
+    if (c.pop < 0.05) return 'silent';
+    if (c.K >= 100 && c.flags.arks) return 'departed';
+    if (c.stab < 8 && env.t - c.lastCol > 40) { c.lastCol = env.t; fx(c, { K: -3, stab: 22, pop: .9 }); return 'collapse'; }
+    return null;
+  }
+
+  function nextEvent(c) {
+    for (const ev of EVENTS) {
+      if (c.done.includes(ev.id) || c.K < ev.k) continue;
+      if (ev.when && !ev.when(c)) { c.done.push(ev.id); continue; }
+      return ev;
+    }
+    return null;
+  }
+  // Choice list with costs adjusted for this civ.
+  function choicesFor(c, ev) {
+    const list = ev.sky ? skyCh : ev.ch;
+    return list.map(ch => ({ ...ch, cost: ev.id === 'ships' && ch.label.startsWith('Carry') && c.flags.germs ? 1 : ch.cost }));
+  }
+  const skyEvent = k => ({ ...SKY[k], id: 'sky_' + k, sky: true });
+  const findEvent = id => id.startsWith('sky_') ? skyEvent(id.slice(4)) : EVENTS.find(e => e.id === id);
+
+  // Resolve a choice. Returns { text, bad, cost, title } or null if unaffordable.
+  function choose(c, ev, i, influence) {
+    const ch = choicesFor(c, ev)[i];
+    if (!ch || ch.cost > influence) return null;
+    let text = ch.out, bad = ch.bad;
+    fx(c, ch.eff);
+    if (!ch.out) [text, bad] = special(ev, c);
+    c.done.push(ev.id);
+    if (ch.cost > 0) c.acts.push(`${ch.label} (${ev.title.toLowerCase()})`);
+    return { text, bad: !!bad, cost: ch.cost, title: ev.title, label: ch.label };
+  }
+
+  W2S.history = { EVENTS, SKY, earthYear, fmtY, eraOf, fx, makeCiv, tickCiv, severity, nextEvent, choicesFor, skyEvent, findEvent, choose, esc };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
+/* src/relics.js */
+// relics.js — carrying one item from a dead civilization into the next one.
+// When a civilization ends, the witness may pick one relic it had reached (minK <= its knowledge).
+// The next civilization finds it early in its history. Effects use the same shape as event effects,
+// and every relic sets the flag 'relic_<id>' so events in history.js can branch on it.
+// Exposes W2S.relics. See DESIGN.md.
+(function (W2S) {
+  const R = (id, name, minK, text, found, eff) => ({ id, name, minK, text, found, eff });
+  const RELICS = [
+    R('chart', 'A star chart', 5, 'Stone tablets mapping how the two suns pull on each other.',
+      'Herders find carved tablets in a cave. The priests who learn to read them can tell when the sky will turn.', { res: 20, flag: 'astronomy' }),
+    R('blade', 'A bronze blade', 14, 'A sword far harder than anything a stone-age people can make.',
+      'A chieftain digs up a blade no one can match. He becomes the first king.', { stab: 10, pop: 1.2, K: 2 }),
+    R('scroll', 'A library scroll', 26, 'Mathematics and philosophy from a civilization that had both.',
+      'A sealed jar holds a scroll of numbers and arguments. Scholars spend generations decoding it.', { K: 5, rate: 1.05, flag: 'reason' }),
+    R('book', 'A printed book', 42, 'A cheap, mass-produced encyclopedia of everything known.',
+      'An encyclopedia appears in a monastery, in a language no one speaks. Once deciphered, it changes everything.', { K: 9, rate: 1.06, flag: 'literacy' }),
+    R('vaccine', 'A vial of vaccine', 52, 'Medicine, and the idea of germs, carried across the ages.',
+      'A healer finds a glass vial and the notes beside it. Plagues will meet a prepared people.', { pop: 1.3, flag: 'germs' }),
+    R('rifle', 'A rifle', 58, 'A repeating rifle and a box of ammunition.',
+      'A warlord finds a weapon that kills from a distance. He conquers his neighbors, and his people learn to fear and copy it.', { K: 3, stab: -12, pop: 0.9, flag: 'gunpowder' }),
+    R('engine', 'A steam engine', 60, 'Working machinery and the drawings to rebuild it.',
+      'Farmers find a rusted machine of pipes and wheels. Tinkerers rebuild it centuries early.', { K: 6, rate: 1.1, flag: 'carbon' }),
+    R('computer', 'A computer', 86, 'A solar-powered computer holding a library of science.',
+      'A glowing slab speaks in pictures. Some worship it; others learn from it faster than any people should.', { K: 14, rate: 1.12, stab: -10 }),
+    R('forecast', 'An orbit forecast', 84, 'Precise predictions of where both suns will be for the next ten thousand years.',
+      'Astronomers inherit a table of the suns\' future. They know when to dig in and when to flee.', { res: 35, flag: ['astronomy', 'forecast'] }),
+  ];
+  const available = K => RELICS.filter(r => K >= r.minK);
+  const get = id => RELICS.find(r => r.id === id) || null;
+  // Apply a relic to a fresh civ. Returns the "found" text for the chronicle.
+  function apply(civ, id) {
+    const r = get(id); if (!r) return null;
+    civ.relic = id;
+    W2S.history.fx(civ, r.eff);
+    civ.flags['relic_' + id] = 1;
+    return r.found;
+  }
+  W2S.relics = { RELICS, available, get, apply };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
+/* src/render.js */
+// render.js — drawing only: the orbital view (suns, planet, trails, danger rings) and the sky seen from the surface.
+// Reads game state, never changes it (except its own camera, trails and particles).
+// Exposes W2S.render. See DESIGN.md.
+(function (W2S) {
+  const { SUN, SUNCOL, flux, dist } = W2S.physics;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const stars=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()*1.3+.2,Math.random()]);
+  function fit(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return[r.width,r.height,d]}
+  function climate(f){
+    if(f<0.15)return['Frozen dark',[200,220,255]];if(f<0.55)return['Ice age',[200,230,250]];if(f<0.8)return['Cool',[110,190,220]];
+    if(f<1.4)return['Temperate',[95,224,200]];if(f<1.9)return['Warm',[170,220,120]];if(f<3.5)return['Scorching',[255,170,80]];return['Burning',[255,90,60]];
+  }
+  let trailT=0,trails=[[],[],[]],parts=[];const cam={x:0,y:0,s:0};
+    function reset(){trails=[[],[],[]];parts=[];cam.s=0;trailT=0}
+  function draw(cv,G){
+    const ctx=cv.getContext('2d'),[w,h,d]=fit(cv),S=G.S,b=S.b,p=b[2];
+    ctx.setTransform(d,0,0,d,0,0);
+    ctx.fillStyle='#0b0711';ctx.fillRect(0,0,w,h);
+    const tw=performance.now()/1000;
+    for(const s of stars){ctx.globalAlpha=.35+.35*Math.sin(tw*s[3]*2+s[3]*20);ctx.fillStyle='#e8dcff';ctx.fillRect(s[0]*w,s[1]*h,s[2],s[2])}
+    ctx.globalAlpha=1;
+    // camera
+    const M=b[0].m+b[1].m,cx=G.follow&&!p.gone?p.x:(b[0].x*b[0].m+b[1].x*b[1].m)/M,cy=G.follow&&!p.gone?p.y:(b[0].y*b[0].m+b[1].y*b[1].m)/M;
+    let ext=1.4;for(const q of b){const e=Math.hypot(q.x-cx,q.y-cy);if(e<30)ext=Math.max(ext,e)}
+    if(G.follow)ext=Math.max(1.4,Math.min(ext,2.5));
+    const tgt=Math.min(w,h)/2/(ext*1.25);
+    cam.s=cam.s?cam.s+(tgt-cam.s)*0.04:tgt;cam.x=cx;cam.y=cy;
+    const X=x=>w/2+(x-cam.x)*cam.s,Y=y=>h/2+(y-cam.y)*cam.s;
+    // trails
+    if(S.t-trailT>0.04||S.t<trailT){trailT=S.t;b.forEach((q,i)=>{trails[i].push([q.x,q.y]);if(trails[i].length>(i==2?700:500))trails[i].shift()})}
+    const tc=['255,214,120','255,112,80','95,224,200'];
+    trails.forEach((tr,i)=>{
+      const n=tr.length;if(n<2)return;const seg=8,per=Math.ceil(n/seg);
+      ctx.lineWidth=i==2?1.6:1.2;
+      for(let k=0;k<seg;k++){const a=k*per,z=Math.min(n-1,a+per);if(z<=a)continue;
+        ctx.strokeStyle=`rgba(${tc[i]},${(0.08+0.5*(k+1)/seg).toFixed(2)})`;ctx.beginPath();ctx.moveTo(X(tr[a][0]),Y(tr[a][1]));
+        for(let j=a+1;j<=z;j++)ctx.lineTo(X(tr[j][0]),Y(tr[j][1]));ctx.stroke()}
+    });
+    // suns
+    for(let i=0;i<2;i++){
+      const s=b[i],x=X(s.x),y=Y(s.y),core=Math.max(5,s.r*cam.s),glow=Math.max(core*4,26)*(i?0.8+0.4*S.LB:1),c=SUNCOL[i];
+      const g=ctx.createRadialGradient(x,y,core*.3,x,y,glow);
+      g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.25,`rgba(${c},.45)`);g.addColorStop(1,`rgba(${c},0)`);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,glow,0,7);ctx.fill();
+      ctx.fillStyle='#fff8e8';ctx.beginPath();ctx.arc(x,y,core,0,7);ctx.fill();
+      const sr=s.strip*cam.s;
+      if(sr>core+6){ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(255,106,77,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,sr,0,7);ctx.stroke();ctx.setLineDash([])}
+      ctx.fillStyle=`rgba(${c},.85)`;ctx.font='600 13px Manrope,sans-serif';ctx.fillText(SUN[i],x+core+8,y-core-6);
+    }
+    // planet
+    if(!p.gone){
+      const x=X(p.x),y=Y(p.y),f=flux(S),col=climate(f)[1].join(','),atm=S.dying?Math.max(0,S.dying.left/2.5):1;
+      if(S.dying&&Math.random()<.9){const s=b[S.dying.sun],a=Math.atan2(p.y-s.y,p.x-s.x);for(let k=0;k<3;k++)parts.push({x,y,vx:Math.cos(a+rnd(-.5,.5))*rnd(30,90),vy:Math.sin(a+rnd(-.5,.5))*rnd(30,90),l:1})}
+      ctx.fillStyle=`rgba(${col},${.25*atm})`;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill();
+      ctx.fillStyle=`rgb(${col})`;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+      ctx.fillStyle='rgba(243,236,247,.9)';ctx.font='600 13px Manrope,sans-serif';ctx.fillText(G.civ.name,x+12,y+4);
+    }
+    for(const q of parts){q.x+=q.vx/60;q.y+=q.vy/60;q.l-=.02;ctx.fillStyle=`rgba(180,230,255,${Math.max(0,q.l)*.7})`;ctx.fillRect(q.x,q.y,2,2)}
+    parts=parts.filter(q=>q.l>0);
+  }
+  function drawSky(sky,G){
+    const sx=sky.getContext('2d'),[w,h,d]=fit(sky),S=G.S,b=S.b,p=b[2],c=G.civ,f=flux(S);
+    sx.setTransform(d,0,0,d,0,0);
+    const t=clamp(Math.log(f+1e-3)/Math.log(4),-1.5,1.2);
+    const top=t<0?[20+40*(1+t),30+60*(1+t),70+90*(1+t)]:[60+150*t,110+20*t,170-110*t],bot=t<0?[180,200,230]:[255,200-60*t,150-90*t];
+    const g=sx.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgb(${top.map(v=>clamp(v,0,255)|0)})`);g.addColorStop(1,`rgb(${bot.map(v=>clamp(v,0,255)|0)})`);
+    sx.fillStyle=g;sx.fillRect(0,0,w,h);
+    const ang=[0,1].map(i=>Math.atan2(b[i].y-p.y,b[i].x-p.x));let mid=Math.atan2(Math.sin(ang[0])+Math.sin(ang[1]),Math.cos(ang[0])+Math.cos(ang[1]));
+    for(let i=0;i<2;i++){
+      let da=ang[i]-mid;da=Math.atan2(Math.sin(da),Math.cos(da));
+      const x=w/2+da/Math.PI*w*0.9,y=h*0.42,rr=clamp(b[i].r/dist(p,b[i])*260,2,70),col=SUNCOL[i].join(',');
+      const gg=sx.createRadialGradient(x,y,rr*.4,x,y,rr*3);gg.addColorStop(0,`rgba(${col},.8)`);gg.addColorStop(1,`rgba(${col},0)`);
+      sx.fillStyle=gg;sx.beginPath();sx.arc(x,y,rr*3,0,7);sx.fill();sx.fillStyle='#fffbef';sx.beginPath();sx.arc(x,y,rr,0,7);sx.fill();
+    }
+    // skyline grows with knowledge
+    sx.fillStyle='#120b19';sx.beginPath();sx.moveTo(0,h);let seed=c.n*977;
+    const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const tall=4+c.K*0.42;
+    for(let x=0;x<w;){const bw=6+rand()*14,bh=h*0.08+rand()*tall*(c.K>55?1:.4);sx.lineTo(x,h-bh);sx.lineTo(x+bw,h-bh);x+=bw+rand()*4}
+    sx.lineTo(w,h);sx.fill();
+    if(p.gone||S.dying){sx.fillStyle='rgba(255,90,60,.35)';sx.fillRect(0,0,w,h)}
+  }
+  W2S.render = { draw, drawSky, climate, reset, cam };
+})(window.W2S = window.W2S || {});
+</script>
+<script>
+/* src/main.js */
+// main.js — the game: state, main loop, dialogs, side panel, archive, relic choice, save/restore.
+// Glues W2S.physics (sky), W2S.history (people), W2S.relics (carried items) and W2S.render (pictures).
+(function (W2S) {
+  const { SUN, makeSystem, advance, flux, dist } = W2S.physics;
+  const H = W2S.history, RL = W2S.relics, RD = W2S.render;
+  const { esc, eraOf, fmtY, earthYear } = H;
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const MAXINF = 12, NUDGE = 2;
+
+  /* ---------------- Game state (plain JSON, saved whole) ---------------- */
+  let G, toastT = 0;
+  function newGame() {
+    G = { S: makeSystem(), civ: H.makeCiv(1), archive: [], inf: 4, speed: 2, follow: false, paused: false, view: null, intro: true, carry: null };
+    log(`On a world of two suns, the ${G.civ.name} begin to farm.`, '');
+  }
+  function newWorld() {
+    G.S = makeSystem(); G.civ = H.makeCiv(G.civ.n + 1); G.inf = Math.min(MAXINF, G.inf + 2); G.view = null;
+    RD.reset();
+    log(`Ages pass. On a world of two suns, the ${G.civ.name} begin to farm.`, '');
+    if (G.carry) {
+      const r = RL.get(G.carry), found = RL.apply(G.civ, G.carry);
+      log(`<b>A relic from another age: ${esc(r.name.toLowerCase())}.</b> ${esc(found)}`, 'act');
+      G.civ.acts.push(`Carried ${r.name.toLowerCase()} from the ${G.archive[0]?.name || 'last'} civilization`);
+      G.carry = null;
+    }
+  }
+  function log(text, cls) { const c = G.civ; c.log.unshift({ y: c.year, text, cls }); if (c.log.length > 80) c.log.length = 80; }
+
+  /* ---------------- Dialogs ---------------- */
+  function show(html) { $('box').innerHTML = html; $('modal').hidden = false; const b = $('box').querySelector('button:not([disabled])'); b && b.focus(); }
+  function hide() { $('modal').hidden = true; G.view = null; }
+  function choiceHTML(chs) {
+    return `<div class="choices">${chs.map((ch, i) => `<button data-ch="${i}" ${ch.cost > G.inf ? 'disabled' : ''}><span>${esc(ch.label)}<small>${esc(ch.note)}</small></span><span class="cost">${ch.cost ? `${ch.cost} influence` : 'free'}</span></button>`).join('')}</div>`;
+  }
+  function openEvent(ev) {
+    const c = G.civ; G.view = { type: 'event', id: ev.id };
+    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2><div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div><p>${ev.text(c)}</p>${choiceHTML(H.choicesFor(c, ev))}`);
+  }
+  function choose(i) {
+    const ev = H.findEvent(G.view.id), r = H.choose(G.civ, ev, i, G.inf);
+    if (!r) return;
+    G.inf -= r.cost;
+    log(`<b>${esc(r.title)}.</b> ${esc(r.text)}`, r.cost > 0 ? 'act' : r.bad ? 'bad' : '');
+    G.view = { type: 'outcome' };
+    show(`<h2>${esc(r.title)}</h2><div class="echo">${r.cost > 0 ? 'You intervened' : 'You watched'}</div><p class="out ${r.bad ? 'bad' : ''}">${esc(r.text)}</p><div class="choices"><button id="cont">Continue</button></div>`);
+    render();
+  }
+  const CAUSE = {
+    collide: i => `Fell into the ${SUN[i]}.`,
+    strip: i => `The ${SUN[i]} passed too close and tore the atmosphere away.`,
+    shear: i => `Caught between both suns near the ${SUN[i]}. Gravity shear cracked the crust and the sky boiled off.`,
+    void: () => `Flung out of the system into endless night.`,
+    night: () => `Both suns grew too distant. The world froze in endless night.`,
+    boiled: () => `Held too close to the suns for too long. The seas boiled away.`,
+    silent: () => `Their numbers dwindled until the cities fell silent.`,
+    departed: () => `Built ark ships and left the two suns behind.`,
+  };
+  function endCiv(kind, i) {
+    const c = G.civ, left = kind === 'departed';
+    const rec = { n: c.n, name: c.name, years: Math.round(c.year), era: eraOf(c.K), K: c.K, earth: fmtY(earthYear(c.K)), peak: c.peak, cause: CAUSE[kind](i), left, acts: c.acts.slice(0, 8), sys: G.S.fam === 'S' ? 'Wide pair' : 'Close pair', relic: c.relic };
+    G.archive.unshift(rec);
+    showEnd(); renderArchive(); save();
+  }
+  // End screen doubles as the relic choice: pick one thing to carry into the next world.
+  function showEnd() {
+    const rec = G.archive[0], left = rec.left, n = rec.acts.length;
+    const rel = RL.available(rec.K);
+    G.view = { type: 'end' };
+    show(`<div class="when">Civilization ${rec.n} · ${esc(rec.sys)}</div><h2>${left ? `The ${esc(rec.name)} have left` : `The ${esc(rec.name)} are gone`}</h2><p class="out ${left ? '' : 'bad'}">${esc(rec.cause)}</p><p>They lasted ${rec.years.toLocaleString()} years and reached the ${rec.era.toLowerCase()}, about where Earth stood in ${rec.earth}. At their height there were ${fmtPop(rec.peak)} of them. ${n ? `You intervened ${n} time${n > 1 ? 's' : ''}.` : 'You never intervened.'}</p>
+<h3 class="relh">Carry one thing into the next world</h3>
+<p class="hint">${rel.length ? 'Before their world is lost, you may save one object and leave it for the next people to find.' : 'They never made anything worth carrying. The next world starts with nothing.'}</p>
+<div class="choices">${rel.map(r => `<button data-relic="${r.id}"><span>${esc(r.name)}<small>${esc(r.text)}</small></span></button>`).join('')}<button id="next"><span>${rel.length ? 'Carry nothing' : 'Witness the next world'}<small>Let the next people start from scratch</small></span></button></div>`);
+  }
+  function intro() {
+    G.view = { type: 'intro' };
+    show(`<h2>You are the witness</h2><p>Below you, a planet tumbles around two suns. Their pull is real gravity, simulated body by body, and no orbit ever repeats. Sometimes the world swings safely. Sometimes a sun comes close enough to strip its sky.</p><p>A people lives there. They will walk the road Earth's history took, from the first fields to the atomic age, unless you change it. When history turns, you may only watch, or spend influence to intervene. Even the biggest events can go differently.</p><p>When the suns destroy their world, the civilization goes into the archive. You may carry one of its objects, a blade, a book, a rifle, a computer, into the next world, and a new people begins.</p><div class="choices"><button id="begin">Begin watching</button></div>`);
+  }
+  $('box').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ch != null) choose(+b.dataset.ch);
+    else if (b.dataset.relic) { G.carry = b.dataset.relic; hide(); newWorld(); render(); }
+    else if (b.id === 'cont' || b.id === 'begin') { G.intro = false; hide(); }
+    else if (b.id === 'next') { G.carry = null; hide(); newWorld(); render(); }
+  });
+
+  /* ---------------- Main loop ---------------- */
+  // Sky checks that belong to neither physics nor history: long darkness, long scorching, close-pass warnings.
+  function skyTick(dt) {
+    const S = G.S, c = G.civ, f = flux(S), s = H.severity(f);
+    c.infT += dt; if (c.infT >= 15) { c.infT -= 15; G.inf = Math.min(MAXINF, G.inf + 1); }
+    if (f < 0.05) S.darkT += dt; else S.darkT = 0;
+    if (f > 7) S.hotT += dt; else S.hotT = 0;
+    for (let i = 0; i < 2; i++) {
+      const d = dist(S.b[2], S.b[i]);
+      if (d < S.b[i].strip * 2.2 && S.t - S.warn[i] > 25) { S.warn[i] = S.t; toast(`The ${SUN[i]} is drawing dangerously close`); log(`The ${SUN[i]} fills the sky. Astronomers fear the worst.`, 'bad'); }
+    }
+    if (S.darkT > 30) return 'night';
+    if (S.hotT > 6) return 'boiled';
+    if (s > 0.6) { const k = f > 1 ? 'hot' : 'cold'; if (!c.done.includes('sky_' + k)) return 'sky_' + k; }
+    return null;
+  }
+  function tick(real) {
+    if (G.paused || G.view) return;
+    const S = G.S; let T = real * G.speed;
+    while (T > 0) {
+      const h = Math.min(T, 0.05); T -= h;
+      if (S.dying) {
+        advance(S, h); S.dying.left -= h;
+        if (S.dying.left <= 0) { const d = S.dying; S.dying = null; endCiv(d.cause, d.sun); return; }
+        continue;
+      }
+      const cause = advance(S, h);
+      if (cause) {
+        const kind = cause.replace(/\d$/, ''), sun = +cause.slice(-1);
+        if (kind === 'void') { endCiv('void'); return; }
+        S.dying = { cause: kind, sun, left: 2.5 };
+        toast(kind === 'collide' ? `Impact with the ${SUN[sun]}` : 'The atmosphere is being torn away');
+        log(`<b>The end.</b> ${esc(CAUSE[kind](sun))}`, 'bad'); continue;
+      }
+      const f = flux(S), r = H.tickCiv(G.civ, { flux: f, severity: H.severity(f), t: S.t }, h);
+      if (r === 'collapse') { log('The realm tears itself apart in civil war. Much is lost.', 'bad'); toast('Civil collapse'); }
+      else if (r) { endCiv(r); return; }
+      const sk = skyTick(h);
+      if (sk === 'night' || sk === 'boiled') { endCiv(sk); return; }
+      if (sk) { openEvent(H.skyEvent(sk.slice(4))); return; }
+      const ev = H.nextEvent(G.civ); if (ev) { openEvent(ev); return; }
+    }
+  }
+
+  /* ---------------- Side panel ---------------- */
+  const fmtPop = m => m >= 1000 ? `${(m / 1000).toFixed(2)} billion` : m >= 1 ? `${m.toFixed(m < 10 ? 1 : 0)} million` : `${Math.round(m * 1000)} thousand`;
+  const STATS = [['Population', 'pop', '#ffcf6e'], ['Knowledge', 'K', '#5fe0c8'], ['Stability', 'stab', '#c9a7ff'], ['Resilience', 'res', '#ff8f73']];
+  $('stats').innerHTML = STATS.map(s => `<div class="stat"><span>${s[0]}</span><i><u id="b-${s[1]}" style="background:${s[2]}"></u></i><b id="v-${s[1]}"></b></div>`).join('');
+  let lastLog = null, lastArch = -1;
+  function render() {
+    const c = G.civ, S = G.S, f = flux(S), [cl] = RD.climate(f);
+    $('cname').textContent = `The ${c.name}`;
+    $('cera').textContent = `${eraOf(c.K)} · civilization ${c.n}`;
+    const diff = Math.round(earthYear(c.K) + 10500 - c.year);
+    $('cyear').textContent = `Year ${Math.round(c.year).toLocaleString()} of their reckoning. Earth reached this point in ${fmtY(earthYear(c.K))}; they are ${Math.abs(diff) < 30 ? 'keeping pace with Earth' : `${Math.abs(diff).toLocaleString()} years ${diff > 0 ? 'ahead of' : 'behind'} Earth`}.`;
+    $('relic').textContent = c.relic ? `Carrying: ${RL.get(c.relic).name.toLowerCase()}` : '';
+    $('skycap').textContent = `Sky over the ${c.name}: ${cl.toLowerCase()}, sunlight ${f.toFixed(2)}× normal`;
+    $('b-pop').style.width = `${clamp(Math.log10(c.pop * 1e6) / Math.log10(8004e6) * 100, 0, 100)}%`; $('v-pop').textContent = fmtPop(c.pop);
+    $('b-K').style.width = `${c.K}%`; $('v-K').textContent = c.K.toFixed(0);
+    $('b-stab').style.width = `${c.stab}%`; $('v-stab').textContent = c.stab.toFixed(0);
+    $('b-res').style.width = `${c.res}%`; $('v-res').textContent = c.res.toFixed(0);
+    $('inf').innerHTML = Array.from({ length: MAXINF }, (_, i) => `<s class="${i < G.inf ? 'f' : ''}"></s>`).join('');
+    for (const id of ['n-k', 'n-s', 'n-r']) $(id).disabled = G.inf < NUDGE || !!S.dying;
+    $('sysname').textContent = `System ${c.n}`; $('sysdesc').textContent = S.desc;
+    const p = S.b[2], ds = [0, 1].map(i => dist(p, S.b[i]) / S.b[i].strip), i = ds[0] < ds[1] ? 0 : 1, danger = clamp(1 / ds[i], 0, 1);
+    $('near').textContent = p.gone ? 'impact' : `${SUN[i]}, ${ds[i].toFixed(1)}× the danger line`;
+    $('dang').style.width = `${danger * 100}%`; $('dang').style.background = danger > .45 ? 'var(--ember)' : 'var(--sea)';
+    $('pause').textContent = G.paused ? 'Resume' : 'Pause'; $('pause').classList.toggle('on', G.paused);
+    document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
+    $('follow').classList.toggle('on', G.follow);
+    if (c.log[0] !== lastLog) {
+      lastLog = c.log[0];
+      $('log').innerHTML = c.log.map(e => `<li class="${e.cls || ''}"><em>Year ${Math.round(e.y).toLocaleString()}</em>${e.text}</li>`).join('');
+    }
+    if (G.archive.length !== lastArch) renderArchive();
+  }
+  function renderArchive() {
+    lastArch = G.archive.length;
+    $('arch').innerHTML = G.archive.map(r => `<article class="card ${r.left ? 'left' : ''}"><div class="n">Civilization ${r.n} · ${esc(r.sys)}</div><h4>The ${esc(r.name)}</h4><p class="end">${esc(r.cause)}</p><dl><dt>Lasted</dt><dd>${r.years.toLocaleString()} years</dd><dt>Reached</dt><dd>${esc(r.era)} (Earth ≈ ${esc(r.earth)})</dd><dt>Peak</dt><dd>${fmtPop(r.peak)}</dd></dl>${r.acts.length ? `<ul>${r.acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<ul><li>You only watched.</li></ul>'}</article>`).join('') || '<p class="empty">No civilization has ended yet. The first one is still alive.</p>';
+  }
+  function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 3200); }
+
+  /* ---------------- Controls ---------------- */
+  $('pause').addEventListener('click', () => { G.paused = !G.paused; render(); });
+  document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { G.speed = +b.dataset.sp; G.paused = false; render(); }));
+  $('follow').addEventListener('click', () => { G.follow = !G.follow; RD.cam.s = 0; render(); });
+  const nudge = (eff, msg) => () => { if (G.inf < NUDGE || G.view) return; G.inf -= NUDGE; H.fx(G.civ, eff); G.civ.acts.push(msg); log(esc(msg) + '.', 'act'); render(); };
+  $('n-k').addEventListener('click', nudge({ K: 1.5 }, 'Inspired a dreamer'));
+  $('n-s').addEventListener('click', nudge({ stab: 15 }, 'Calmed an angry crowd'));
+  $('n-r').addEventListener('click', nudge({ res: 12 }, 'Taught them to shelter from the sky'));
+  addEventListener('keydown', e => { if (e.code === 'Space' && !G.view && e.target === document.body) { e.preventDefault(); G.paused = !G.paused; render(); } });
+
+  /* ---------------- Save / restore ---------------- */
+  const KEY = 'w2s-save';
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { } }
+  function start(d) {
+    G = d && d.G;
+    if (!G) { try { G = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { G = null; } }
+    if (!G || !G.S || !G.civ) newGame();
+    window.__w2s = { get G() { return G; } }; // for tests and console tinkering
+    const v = G.view; G.view = null;
+    if (G.intro) intro();
+    else if (v && v.type === 'event') { const ev = H.findEvent(v.id); ev && openEvent(ev); }
+    else if (v && v.type === 'end' && G.archive[0]) showEnd();
+    renderArchive(); render();
+    let last = performance.now(), acc = 0;
+    function frame(now) {
+      const real = Math.min(0.05, (now - last) / 1000); last = now;
+      tick(real); RD.draw($('cv'), G); RD.drawSky($('sky'), G);
+      acc += real; if (acc > 0.15) { acc = 0; render(); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    setInterval(save, 4000);
+    window.claude?.hot?.snapshot(() => ({ G }));
+  }
+  W2S.start = start;
+})(window.W2S = window.W2S || {});
+</script>
+<script>window.claude?.hot?.ready ? window.claude.hot.ready(W2S.start) : W2S.start(window.claude?.hot?.data ?? {});</script>
+</body>
+</html>

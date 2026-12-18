@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witness of Two Suns</title>
+<meta name="claude:search" content="A browser game where you watch a planet orbiting two suns under real three-body gravity while a civilization on it lives through eras modeled on human history. You can intervene in turning points like plagues, wars and inventions, changing what happens. When a sun comes too close and strips the atmosphere, the civilization ends and is recorded in an archive, and you may carry one object, like a book or a rifle, into the next civilization. Space simulation, god game, alternate history.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Witness of Two Suns</h1>
+    <p>A world tumbling between two suns. Watch its people rise, step in when history turns, and remember them when the sky takes them.</p>
+  </div>
+  <div class="ctrl" id="ctrl">
+    <button id="pause" aria-label="Pause or resume">Pause</button>
+    <span>Speed</span>
+    <button data-sp="1">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button>
+    <span>View</span>
+    <button id="follow">Follow planet</button>
+  </div>
+</header>
+
+<main class="game">
+  <section class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div class="hud">
+      <div><b id="sysname">System</b><br><span id="sysdesc"></span></div>
+      <div class="meter"><span>Nearest sun <b id="near">–</b></span><i><u id="dang"></u></i></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="civ">
+      <h2 id="cname">–</h2>
+      <div class="era" id="cera">–</div>
+      <div class="yr" id="cyear">–</div>
+      <div id="relic"></div>
+    </div>
+    <div>
+      <canvas id="sky"></canvas>
+      <div class="skycap" id="skycap">–</div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="witness">
+      <h3>Your influence as witness</h3>
+      <div class="inf" id="inf"></div>
+      <div class="nudge">
+        <button id="n-k">Inspire<small>knowledge · 2</small></button>
+        <button id="n-s">Calm<small>stability · 2</small></button>
+        <button id="n-r">Shelter<small>resilience · 2</small></button>
+      </div>
+    </div>
+    <div class="chron">
+      <h3>Chronicle</h3>
+      <ul id="log"></ul>
+    </div>
+  </aside>
+</main>
+
+<section class="archive">
+  <h2>Archive of civilizations</h2>
+  <p>Every people you have witnessed, how far they came, and what ended them.</p>
+  <div id="arch"></div>
+</section>
+
+<div id="modal" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+
+<!-- build:scripts -->
+<script src="src/physics.js"></script>
+<script src="src/history.js"></script>
+<script src="src/relics.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+<!-- /build:scripts -->
+<script>window.claude?.hot?.ready ? window.claude.hot.ready(W2S.start) : W2S.start(window.claude?.hot?.data ?? {});</script>
+</body>
+</html>
