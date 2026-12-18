@@ -36,7 +36,7 @@ next world, and a new civilization begins.
 | Game loop, dialogs, archive, save/restore | Done in `src/main.js` |
 | Renderer | **2D canvas** in `src/render.js` (v1). 3D renderer is the next milestone. |
 | Object/interaction system | Designed below, not built yet |
-| Richer history engine | Being built by a separate contributor; drops in behind the history adapter |
+| Richer history engine | In `engines/history/` (ES modules, ~100 events, seeded RNG; see its README). Not wired in yet: needs an adapter to the history contract below and a plain-script build |
 
 The playable v1 (2D) is in `dist/index.html`.
 
