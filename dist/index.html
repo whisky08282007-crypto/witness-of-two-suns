@@ -4717,9 +4717,133 @@ const earthPersiaIndia = [
 return { earthPersiaIndia };
 })();
 
+/* ---- events/earth-early-modern.js ---- */
+const { earthEarlyModern } = (() => {
+// Real-history track: 1500–1800 beyond the big headlines (empires at sea, the Atlantic, debates and disasters).
+const E = earthEvent; const H = asItHappened;
+
+const earthEarlyModern = [
+  E({ id: 'em-malacca', date: 1511, tags: ['war', 'trade'],
+    title: 'The Key to the Straits',
+    text: 'Malacca is the richest port of Asia, where ships from China, India and the spice islands meet. Afonso de Albuquerque arrives with eighteen Portuguese ships and demands a fortress.',
+    source: 'Tomé Pires, Suma Oriental (1512–15); Commentaries of Afonso de Albuquerque; Thomaz, in Reid (ed.), Southeast Asia in the Early Modern Era (1993).',
+    choices: [
+      H('After a six-week fight Malacca falls. Its Muslim merchants scatter to Aceh, Johor and Brunei, and Portugal gains a stranglehold on the spice route.', { stability: -3, food: 2, flags: ['portuguese-asia'] }),
+    ] }),
+  E({ id: 'em-mactan', date: 1521, tags: ['war', 'discovery'],
+    title: 'Lapulapu at Mactan',
+    text: 'Ferdinand Magellan, sailing west for Spain to reach the spice islands, has converted the ruler of Cebu. Lapulapu, chief of nearby Mactan, refuses to submit. Magellan wades ashore with about fifty men.',
+    source: 'Antonio Pigafetta, Relazione del primo viaggio intorno al mondo (eyewitness); Bergreen, Over the Edge of the World (2003).',
+    choices: [
+      H('Magellan is killed in the shallows. Only one ship of five, the Victoria, gets home in 1522: the first voyage around the world.', { knowledge: 5, flags: ['circumnavigation'] }),
+    ] }),
+  E({ id: 'em-valladolid', date: 1550, tags: ['faith', 'politics'],
+    title: 'The Debate at Valladolid',
+    text: 'Emperor Charles V suspends new conquests and convenes judges to hear a question: are the peoples of the Americas natural slaves, as Juan Ginés de Sepúlveda argues, or full human beings with rights, as Bartolomé de las Casas insists?',
+    source: 'Las Casas, Apologia; Sepúlveda, Democrates alter; Hanke, All Mankind Is One (1974).',
+    choices: [
+      { id: 'enforce', label: 'Make the judges rule for Las Casas, and the Crown enforce it', hint: 'Indigenous rights with teeth.', cost: 3,
+        text: 'The judges side with Las Casas and the Crown sends inspectors with real power. Forced labour drafts are cut back across the Americas.', effects: { cohesion: 6, health: 3 } },
+      H('Neither side is declared the winner. The conquests resume, but the debate is one of the first in Europe over the rights of colonised peoples.', { faith: 1, knowledge: 2 }),
+    ] }),
+  E({ id: 'em-point-comfort', date: 1619, tags: ['politics', 'trade'], big: true,
+    title: 'Twenty and Odd Negroes',
+    text: 'An English privateer, the White Lion, arrives at Point Comfort in Virginia carrying Africans taken from a Portuguese slave ship bound from Angola. The colonists trade food for them.',
+    source: 'John Rolfe, letter to Sir Edwin Sandys (January 1620); Heywood and Thornton, Central Africans, Atlantic Creoles (2007).',
+    choices: [
+      { id: 'free', label: 'Have the colony treat them as indentured servants who go free', hint: 'Slavery does not take root in Virginia law.', cost: 3,
+        text: 'The Africans serve their terms and receive land, like English servants. Virginia never writes slavery into law.', effects: { cohesion: 6 } },
+      H('Over the following decades Virginia writes hereditary, race-based slavery into law. By 1860 there are four million enslaved people in the United States.', { cohesion: -8, food: 3, flags: ['plantation-slavery'] }),
+    ] }),
+  E({ id: 'em-prague', date: 1618, tags: ['faith', 'war'], big: true,
+    title: 'Out of the Window',
+    text: 'Protestant nobles in Prague, angry that their religious liberties are being withdrawn, confront two Catholic governors of the Habsburg king in the castle chancellery.',
+    source: 'Contemporary accounts collected in Wilson, Europe\'s Tragedy: A History of the Thirty Years War (2009).',
+    choices: [
+      { id: 'talk', label: 'Calm the room', hint: 'The quarrel stays a quarrel.', cost: 3,
+        text: 'The nobles present a petition instead. Vienna concedes a little, and the crisis passes without a war.', effects: { stability: 6, health: 4 } },
+      H('The governors are thrown out of a window and survive a 21-metre fall. The Bohemian revolt grows into the Thirty Years\' War, which kills perhaps a third of Germany\'s people.', { stability: -10, health: -8, food: -6, flags: ['thirty-years-war'] }),
+    ] }),
+  E({ id: 'em-nzinga', date: 1622, figure: 'nzinga', tags: ['politics'],
+    title: 'A Chair of Servants',
+    text: 'Nzinga comes to Luanda to negotiate peace for her brother, king of Ndongo. The Portuguese governor gives her no chair, only a mat on the floor.',
+    source: 'Cavazzi, Istorica descrizione (1687); Heywood, Njinga of Angola (2017).',
+    choices: [
+      H('An attendant kneels and Nzinga sits on her back, level with the governor. She wins a treaty, and later rules Ndongo and Matamba for over thirty years, fighting the Portuguese to a standstill.', { stability: 4, cohesion: 4 }),
+    ] }),
+  E({ id: 'em-cape', date: 1652, tags: ['trade', 'building'],
+    title: 'A Garden at the Cape',
+    text: 'The Dutch East India Company sends Jan van Riebeeck to build a fort and vegetable garden at Table Bay, to supply its ships on the long way to Asia.',
+    source: 'Journal of Jan van Riebeeck (1652–62); Elphick, Kraal and Castle (1977).',
+    choices: [
+      H('Free burghers soon spread inland and take Khoikhoi grazing land. The colony grows into what will become South Africa.', { food: 2, cohesion: -3, flags: ['cape-colony'] }),
+    ] }),
+  E({ id: 'em-london-fire', date: 1666, tags: ['disaster', 'building'],
+    title: 'The Great Fire of London',
+    text: 'A fire starts in Thomas Farriner\'s bakery on Pudding Lane in the early hours. A dry east wind is blowing, and the Lord Mayor, woken, says a woman could put it out.',
+    source: 'Diaries of Samuel Pepys and John Evelyn; Tinniswood, By Permission of Heaven (2003).',
+    choices: [
+      { id: 'firebreak', label: 'Make the Lord Mayor pull down houses at once', hint: 'A firebreak in the first hours.', cost: 2,
+        text: 'Houses are pulled down around the bakery before dawn. A few streets burn; the city is saved.', effects: { stability: 3, food: 2 } },
+      H('Over four days the fire destroys 13,200 houses and St Paul\'s Cathedral. London is rebuilt in brick and stone, and Christopher Wren designs fifty-one new churches.', { stability: -3, knowledge: 2 }),
+    ] }),
+  E({ id: 'em-pueblo-revolt', date: 1680, tags: ['war', 'faith'],
+    title: 'The Pueblo Revolt',
+    text: 'Spanish friars have banned kachina ceremonies and flogged religious leaders in New Mexico. A Tewa man named Popé sends runners with knotted cords to the pueblos, counting down the days to a rising.',
+    source: 'Spanish testimony in Hackett, Revolt of the Pueblo Indians of New Mexico (1942); Liebmann, Revolt (2012).',
+    choices: [
+      H('On the appointed day the pueblos rise together and drive the Spanish out of New Mexico for twelve years. When they return, they tolerate the old ceremonies.', { cohesion: 6, faith: 4 }),
+    ] }),
+  E({ id: 'em-darby', date: 1709, tags: ['science', 'building'],
+    title: 'Iron from Coke',
+    text: 'England\'s forests are running short of charcoal for smelting iron. At Coalbrookdale, the Quaker ironmaster Abraham Darby tries coal baked into coke instead.',
+    source: 'Coalbrookdale Company records; Raistrick, Dynasty of Iron Founders (1953).',
+    choices: [
+      H('Coke-smelted iron frees the industry from the forests. In 1779 his grandson builds the world\'s first iron bridge nearby.', { knowledge: 5, ecology: -3, flags: ['coke-iron'] }),
+    ] }),
+  E({ id: 'em-south-sea', date: 1720, tags: ['trade', 'collapse'],
+    title: 'The South Sea Bubble',
+    text: 'The South Sea Company takes over Britain\'s national debt in exchange for its own shares. The price rises from £128 to over £1,000 in six months. Everyone is buying.',
+    source: 'Commons committee report (1721); Dale, The First Crash (2004); Newton\'s losses per Spence\'s Anecdotes.',
+    choices: [
+      { id: 'warn', label: 'Have someone in Parliament say what the company really owns', hint: 'The bubble deflates early.', cost: 2,
+        text: 'The speech is printed and the price drifts down before most have bought. Few are ruined.', effects: { stability: 3, food: 2 } },
+      H('The price collapses to £100. Thousands are ruined, Isaac Newton among them, who reportedly says he can calculate the motions of the heavens but not the madness of people.', { stability: -5, food: -2 }),
+    ] }),
+  E({ id: 'em-social-contract', date: 1762, tags: ['culture', 'politics'],
+    title: 'Born Free, Everywhere in Chains',
+    text: 'Jean-Jacques Rousseau, a watchmaker\'s son from Geneva, publishes The Social Contract. Authorities in Paris and Geneva order it burned, and he flees.',
+    source: 'Rousseau, Du contrat social (1762); Damrosch, Jean-Jacques Rousseau: Restless Genius (2005).',
+    choices: [
+      H('Its idea that only the general will of the people can make law legitimate becomes a manifesto for the revolutionaries of 1789.', { knowledge: 3, cohesion: 2, stability: -2, flags: ['popular-sovereignty'] }),
+    ] }),
+  E({ id: 'em-tupac-amaru', date: 1780, tags: ['war', 'politics'], big: true,
+    title: 'Túpac Amaru II',
+    text: 'José Gabriel Condorcanqui, a mestizo trader descended from the last Inca, seizes the Spanish magistrate Arriaga, puts him on trial, and hangs him. He takes the name Túpac Amaru II.',
+    source: 'Walker, The Tupac Amaru Rebellion (2014); Spanish trial records.',
+    choices: [
+      { id: 'reform', label: 'Make Lima abolish forced labour and the forced sale of goods', hint: 'The rebellion ends with reform.', cost: 3,
+        text: 'The viceroy abolishes the hated forced sales and the mita labour draft. The rising ends in negotiation, not massacre.', effects: { cohesion: 6, stability: 3 } },
+      H('Tens of thousands die. Túpac Amaru is captured and executed in Cusco\'s main square; Spain bans Inca dress and Quechua drama.', { stability: -6, cohesion: -6, health: -3 }),
+    ] }),
+  E({ id: 'em-laki', date: 1783, tags: ['disaster', 'climate'], big: true,
+    title: 'The Laki Haze',
+    text: 'In Iceland a 27-km fissure opens and pours out lava and poisonous gas for eight months. A sulphurous fog spreads over Europe; the sun rises blood-red.',
+    source: 'Jón Steingrímsson, Fires of the Earth (eyewitness); Benjamin Franklin, "Meteorological Imaginations" (1784); Thordarson and Self, J. Geophys. Res. (2003).',
+    choices: [
+      { id: 'store', label: 'Get the Danish crown to ship grain to Iceland in time', hint: 'Fewer die of famine.', cost: 2,
+        text: 'Grain ships arrive before winter. Iceland loses much of its livestock, but far fewer of its people.', effects: { food: 5, health: 4 } },
+      H('Half of Iceland\'s livestock and about a fifth of its people die. Europe suffers a scorching summer and a bitter winter; crop failures follow.', { food: -8, health: -6, ecology: -4 }),
+    ] }),
+];
+
+return { earthEarlyModern };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
 
 
 
@@ -4843,7 +4967,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas, ...earthMedieval, ...earthPersiaIndia].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas, ...earthMedieval, ...earthPersiaIndia, ...earthEarlyModern].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
@@ -5275,6 +5399,10 @@ const FIGURES = Object.fromEntries([
   f('sundiata', 'Sundiata Keita', 'Founder of Mali', 'Mali', 'c. 1217–1255',
     { ambition: 0.7, ruthlessness: 0.4, piety: 0.6, caution: 0.6, curiosity: 0.5, pride: 0.5, charisma: 0.9 },
     ['Unite the Mande clans against Sosso', 'Rule by an assembly of clans and customary law'], ['The loyalty of the clans', 'His sister Sogolon Kolonkan']),
+  f('nzinga', 'Nzinga Mbande', 'Queen of Ndongo and Matamba', 'Angola', 'c. 1583–1663',
+    { ambition: 0.85, ruthlessness: 0.6, piety: 0.4, caution: 0.5, curiosity: 0.6, pride: 0.8, charisma: 0.9 },
+    ['Negotiate as an equal with the Portuguese', 'Take Matamba and fight on from there', 'Ally with the Dutch against Portugal'],
+    ['A treaty that respects Ndongo', 'The return of her captured sisters']),
   f('mansa-musa', 'Mansa Musa', 'King of Mali', 'Mali', 'c. 1280–1337',
     { ambition: 0.6, ruthlessness: 0.3, piety: 0.95, caution: 0.5, curiosity: 0.7, pride: 0.6, charisma: 0.8 },
     ['Make the pilgrimage to Mecca', 'Build mosques and schools in Timbuktu'], []),

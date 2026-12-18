@@ -52,7 +52,7 @@ verbs (wield, read, copy, fire, dismantle, charge in sunlight...) and state such
 
 ## 3. Real-history track (`events/earth-china.js`, `events/earth-world.js`, written)
 
-Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 337 events from the unification
+Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 351 events from the unification
 of Egypt (c. 3100 BCE) to the Treaty of Versailles (1919), ending before the rise of Hitler, in these files:
 earth-china.js and earth-china2.js (China, 66), earth-world.js and earth-europe.js (Europe and the Mediterranean),
 earth-asia.js (India, Korea, Japan, Southeast Asia), earth-americas.js, earth-mideast-africa.js (Egypt, Near East,
@@ -65,7 +65,7 @@ Each era maps onto a calendar span (`ERAS[i].dates`), so era progress gives a hi
 reached, waiting while one is still open; chained events (e.g. the First Emperor's death -> Chen Sheng's revolt
 -> Liu Bang) only happen if the earlier choice went the recorded way, so interventions create alternate
 histories. The calendar can't run past the next real event, and an open event resolves as recorded once the next one is
-overdue, so events land within about 19 years of their dates. Tests: all 337 fire in order with no interventions;
+overdue, so events land within about 19 years of their dates. Tests: all 351 fire in order with no interventions;
 intervening prunes the chains (`test/earth.mjs`). `test/data.mjs` checks every real event has a date, source,
 as-recorded choice and valid figure.
 Generic events that duplicate real ones are hidden on this track (`notTrack: ['earth']`).
