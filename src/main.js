@@ -38,7 +38,7 @@
     const c = G.civ; G.view = { type: 'event', id: ev.id };
     const fig = ev.figure && W2S.historyEngine?.FIGURES?.[ev.figure.id];
     if (fig) { c.met = c.met || []; if (!c.met.includes(fig.id)) c.met.push(fig.id); }
-    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2>${ev.echo ? `<div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div>` : ''}<p>${ev.text(c)}</p>${fig ? figureHTML(fig) : ''}${choiceHTML(H.choicesFor(c, ev))}`);
+    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2>${ev.echo ? `<div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div>` : ''}<p>${ev.text(c)}</p>${ev.musing ? `<p class="musing">${esc(ev.musing)}</p>` : ''}${fig ? figureHTML(fig) : ''}${choiceHTML(H.choicesFor(c, ev))}`);
   }
   // A historical figure's profile: traits decide how they react when the witness meddles.
   function figureHTML(f) {
@@ -51,7 +51,7 @@
     G.inf -= r.cost;
     log(`<b>${esc(r.title)}.</b> ${esc(r.text)}`, r.cost > 0 ? 'act' : r.bad ? 'bad' : '');
     G.view = { type: 'outcome' };
-    show(`<h2>${esc(r.title)}</h2><div class="echo">${r.cost > 0 ? 'You intervened' : 'You watched'}</div><p class="out ${r.bad ? 'bad' : ''}">${esc(r.text)}</p><div class="choices"><button id="cont">Continue</button></div>`);
+    show(`<h2>${esc(r.title)}</h2><div class="echo">${r.resisted ? 'You tried, but they would not be moved' : r.cost > 0 ? 'You intervened' : 'You watched'}</div><p class="out ${r.bad ? 'bad' : ''}">${esc(r.text)}</p><div class="choices"><button id="cont">Continue</button></div>`);
     render();
   }
   const CAUSE = {

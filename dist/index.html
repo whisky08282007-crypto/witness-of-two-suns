@@ -122,6 +122,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .tr{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mute)}
 .tr i{height:6px;border-radius:3px;background:#140d1c;overflow:hidden}
 .tr u{display:block;height:100%;background:var(--gold)}
+.musing{font:italic 16px/1.5 var(--story);color:var(--mute);border-left:3px solid var(--line);padding-left:12px}
 </style>
 </head>
 <body>
@@ -4360,9 +4361,132 @@ const earthGaps = [
 return { earthGaps };
 })();
 
+/* ---- events/earth-africa-americas.js ---- */
+const { earthAfricaAmericas } = (() => {
+// Real-history track: Africa and the Americas before 1500, where the timeline was thin.
+const E = earthEvent; const H = asItHappened;
+
+const earthAfricaAmericas = [
+  E({ id: 'aa-imhotep', date: -2650, tags: ['building', 'science'],
+    title: 'A Staircase of Stone',
+    text: 'Kings of Egypt have been buried under flat mud-brick mastabas. King Djoser\'s chancellor Imhotep stacks six of them, shrinking, in cut stone, at Saqqara.',
+    source: 'Step Pyramid complex of Djoser, Saqqara; statue base naming Imhotep (Cairo JE 49889); Lauer, Saqqara (1976).',
+    choices: [
+      H('The Step Pyramid is the first large stone building in the world. Imhotep is later worshipped as a god of medicine.', { knowledge: 4, faith: 3, stability: 3, flags: ['monuments'] }),
+    ] }),
+  E({ id: 'aa-punt', date: -1470, figure: 'hatshepsut', tags: ['trade', 'discovery'],
+    title: 'The Voyage to Punt',
+    text: 'Hatshepsut, who rules Egypt as pharaoh, sends five ships down the Red Sea to the land of Punt for incense, ebony, gold and live myrrh trees.',
+    source: 'Punt reliefs, mortuary temple of Hatshepsut, Deir el-Bahari; Kitchen, in The Archaeology of Africa (1993).',
+    choices: [
+      { id: 'more', label: 'Make the Punt trade regular', hint: 'A lasting Red Sea route.', cost: 2,
+        text: 'The ships go every few years. Egypt\'s temples never lack incense, and its sailors learn the sea route south.', effects: { food: 2, knowledge: 3, flags: ['red-sea-trade'] } },
+      H('The expedition returns with 31 myrrh trees, planted on the temple terraces. After her death, Thutmose III has her name and images hacked away.', { faith: 3, knowledge: 2 }),
+    ] }),
+  E({ id: 'aa-piye', date: -727, tags: ['war', 'faith'],
+    title: 'The Black Pharaoh',
+    text: 'Egypt is split among rival princes. From Napata, far up the Nile in Kush, King Piye sails north to restore the worship of Amun, which he says the Egyptians have neglected.',
+    source: 'Victory Stele of Piye (Cairo JE 48862); Török, The Kingdom of Kush (1997).',
+    choices: [
+      H('Piye takes Memphis, then goes home. His successors of the 25th dynasty rule Egypt and Kush together for over half a century, until the Assyrians drive them out.', { stability: 4, faith: 4 }),
+    ] }),
+  E({ id: 'aa-nok', date: -500, tags: ['science', 'culture'],
+    title: 'The Nok Furnaces',
+    text: 'On the Jos plateau in West Africa, farmers build clay furnaces to smelt iron, and shape life-size terracotta heads with pierced eyes and elaborate hair.',
+    source: 'Nok excavations (Taruga, Samun Dukiya); Breunig and Rupp, "An Outline of Recent Studies on the Nigerian Nok Culture" (2016).',
+    choices: [
+      H('Iron working spreads through West Africa, and with iron hoes and axes, farmers clear the forest.', { knowledge: 3, food: 3, ecology: -2 }),
+    ] }),
+  E({ id: 'aa-nazca', date: 100, tags: ['faith', 'culture'],
+    title: 'Lines in the Desert',
+    text: 'On the dry plain of Nazca, people sweep aside the dark surface stones to reveal pale ground beneath, drawing a hummingbird, a monkey and straight lines kilometres long.',
+    source: 'Reinhard, The Nazca Lines (1996); Sakai et al., Yamagata University surveys (2004–).',
+    choices: [
+      H('The lines are walked in procession, probably in rites for water. In a land without rain they last two thousand years.', { faith: 4, cohesion: 3 }),
+    ] }),
+  E({ id: 'aa-ezana', date: 330, figure: 'ezana', tags: ['faith', 'politics'],
+    title: 'The Cross on the Coins',
+    text: 'King Ezana of Aksum rules a trading empire on the Red Sea that mints its own gold coins. His tutor Frumentius, a shipwrecked Syrian Christian, has taught him since boyhood.',
+    source: 'Ezana inscriptions (RIE 185–190); Aksumite coinage; Rufinus, Historia Ecclesiastica 10.9–10; Munro-Hay, Aksum (1991).',
+    choices: [
+      H('Ezana\'s coins change the crescent and disc for a cross. Ethiopia becomes one of the first Christian states and keeps its church for 1,700 years.', { faith: 5, cohesion: 3, flags: ['aksum'] }),
+    ] }),
+  E({ id: 'aa-tikal-entrada', date: 378, tags: ['war', 'politics'], big: true,
+    title: 'The Arrival of Strangers',
+    text: 'On 15 January 378, a warlord named Siyaj K\'ahk\', Fire is Born, arrives at Tikal from the west with warriors in the dress of distant Teotihuacan. The same day, Tikal\'s king dies.',
+    source: 'Tikal Stela 31; El Perú Stela 15; Stuart, "The Arrival of Strangers" (2000).',
+    choices: [
+      { id: 'resist', label: 'Warn Tikal\'s king in time', hint: 'Tikal stays independent.', cost: 3,
+        text: 'The king meets the strangers with an army. Tikal keeps its own line, and Teotihuacan\'s reach stops short of the Maya lowlands.', effects: { stability: 3, cohesion: 4 } },
+      H('A new king, a boy who may be the son of a Teotihuacan ruler, takes the throne. Tikal becomes the greatest Maya city for two centuries.', { stability: 2, knowledge: 3 }),
+    ] }),
+  E({ id: 'aa-pakal', date: 615, figure: 'pakal', tags: ['politics', 'building'],
+    title: 'The Boy King of Palenque',
+    text: 'Palenque has been sacked twice by Calakmul. Its throne passes to K\'inich Janaab Pakal, twelve years old, through his mother Sak K\'uk\', who rules alongside him.',
+    source: 'Temple of the Inscriptions panels; Palace Oval Tablet; Martin and Grube, Chronicle of the Maya Kings and Queens (2008).',
+    choices: [
+      H('Pakal rules for 68 years and rebuilds Palenque in elegant stone. He is buried in a carved sarcophagus deep inside his pyramid, found in 1952.', { stability: 5, knowledge: 3, faith: 3 }),
+    ] }),
+  E({ id: 'aa-calakmul', date: 695, tags: ['war'],
+    title: 'The Snake Kingdom Falls',
+    text: 'For a century the Snake kings of Calakmul have encircled Tikal with allies. Tikal\'s king Jasaw Chan K\'awiil marches against Calakmul\'s ruler Yich\'aak K\'ahk\'.',
+    source: 'Tikal Temple I lintels; Martin and Grube, Chronicle of the Maya Kings and Queens (2008).',
+    choices: [
+      H('Calakmul is defeated and its king captured. Tikal recovers, but endless war between Maya cities continues to drain the lowlands.', { stability: 2, ecology: -2 }),
+    ] }),
+  E({ id: 'aa-chaco', date: 1030, tags: ['building', 'faith'],
+    title: 'The Great Houses of Chaco',
+    text: 'In a dry canyon of the American Southwest, Ancestral Puebloans build multi-storey great houses of hundreds of rooms, linked by straight roads running for kilometres.',
+    source: 'Pueblo Bonito tree-ring dates; Lekson, The Chaco Meridian (1999); Plog and Heitman, PNAS (2010).',
+    choices: [
+      { id: 'water', label: 'Teach them to store water for drought', hint: 'Chaco survives the dry years.', cost: 2,
+        text: 'Cisterns and check dams carry the canyon through the dry years. Chaco stays a centre of pilgrimage.', effects: { food: 4, cohesion: 3 } },
+      H('A fifty-year drought begins in 1130. Chaco is emptied, and its people move to the mesas and the Rio Grande.', { food: -3, cohesion: -2 }),
+    ] }),
+  E({ id: 'aa-ghana', date: 1068, tags: ['trade'],
+    title: 'The Land of Gold',
+    text: 'In Córdoba, the geographer al-Bakri gathers merchants\' reports of Ghana, beyond the Sahara: a king whose dogs wear gold collars, and a twin city, one half Muslim traders, the other the king\'s.',
+    source: 'al-Bakri, Kitab al-Masalik wa-l-Mamalik (1068); Levtzion and Hopkins, Corpus of Early Arabic Sources for West African History (1981).',
+    choices: [
+      H('Ghana\'s gold flows north by camel caravan and helps fund the coinage of the Mediterranean world.', { food: 2, knowledge: 2 }),
+    ] }),
+  E({ id: 'aa-lalibela', date: 1200, tags: ['faith', 'building'],
+    title: 'Churches Cut from the Rock',
+    text: 'King Lalibela of the Zagwe dynasty has eleven churches carved downward into solid volcanic rock, each from a single block, as a new Jerusalem for those who cannot reach the old one.',
+    source: 'Gadla Lalibela (hagiography); Phillipson, Ancient Churches of Ethiopia (2009).',
+    choices: [
+      H('The churches are still in use, and pilgrims still crowd them at Ethiopian Christmas.', { faith: 5, cohesion: 3 }),
+    ] }),
+  E({ id: 'aa-sundiata', date: 1235, figure: 'sundiata', tags: ['war', 'politics'], big: true,
+    title: 'The Lion of Mali',
+    text: 'Sundiata Keita, who could not walk as a child and was driven into exile, returns to lead the Mande clans against Sumanguru, the sorcerer-king of Sosso.',
+    source: 'Sundiata epic (griot tradition, as told by Djeli Mamoudou Kouyaté, ed. Niane 1960); Ibn Khaldun, Kitab al-Ibar.',
+    choices: [
+      H('Sundiata wins at Kirina. The Mali empire he founds becomes the richest in West Africa; the Kurukan Fuga assembly, as the griots tell it, sets its laws.', { stability: 8, cohesion: 6, flags: ['mali'] }),
+    ] }),
+  E({ id: 'aa-triple-alliance', date: 1428, tags: ['war', 'politics'],
+    title: 'The Triple Alliance',
+    text: 'The Mexica of Tenochtitlan pay tribute to the Tepanecs of Azcapotzalco. Their new ruler Itzcoatl allies with Texcoco and Tlacopan and turns on their overlords.',
+    source: 'Codex Mendoza; Durán, Historia de las Indias de Nueva España; Smith, The Aztecs (2012).',
+    choices: [
+      H('Azcapotzalco falls. The alliance of three cities grows into the Aztec empire; Itzcoatl has older histories burned and rewritten to glorify the Mexica.', { stability: 6, knowledge: -2, flags: ['aztec'] }),
+    ] }),
+  E({ id: 'aa-dias', date: 1488, tags: ['discovery'],
+    title: 'The Cape of Storms',
+    text: 'Bartolomeu Dias, sent south along Africa by King João II of Portugal, is blown far out to sea for thirteen days. When he turns north again, the coast runs east.',
+    source: 'João de Barros, Décadas da Ásia I.iii.4; Duarte Pacheco Pereira, Esmeraldo de situ orbis.',
+    choices: [
+      H('He has rounded the tip of Africa. The king renames it the Cape of Good Hope, for the hope of a sea road to India.', { knowledge: 4, flags: ['cape-route'] }),
+    ] }),
+];
+
+return { earthAfricaAmericas };
+})();
+
 /* ---- events/index.js ---- */
 const { EVENTS, TRACK, EVENT_INDEX } = (() => {
 // All events, plus stress events driven by the suns and the forced collapse event.
+
 
 
 
@@ -4483,7 +4607,7 @@ const collapse = {
 };
 
 // Real-history events come first so that milestones are checked in chronological order.
-const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
+const earth = [...earthChina, ...earthWorld, ...earthAsia, ...earthAmericas, ...earthMideastAfrica, ...earthChina2, ...earthEurope, ...earthMore, ...earthScience, ...earthLate, ...earthGaps, ...earthAfricaAmericas].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 const EVENTS = [...earth, ...ancient, ...classical, ...modern, ...stress, collapse];
 const TRACK = earth; // real-history events in date order
 const EVENT_INDEX = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
@@ -4902,6 +5026,19 @@ const FIGURES = Object.fromEntries([
   f('hulagu', 'Hulagu Khan', 'Ilkhan', 'Mongol Empire', 'c. 1217–1265',
     { ambition: 0.9, ruthlessness: 0.95, piety: 0.4, caution: 0.4, curiosity: 0.6, pride: 0.8, charisma: 0.6 },
     ['Destroy the Assassins', 'Sack Baghdad'], []),
+  f('hatshepsut', 'Hatshepsut', 'Pharaoh of Egypt', 'Egypt', 'c. 1507–1458 BCE',
+    { ambition: 0.8, ruthlessness: 0.3, piety: 0.7, caution: 0.6, curiosity: 0.6, pride: 0.7, charisma: 0.7 },
+    ['Rule as pharaoh in her own right', 'Build temples and send trading fleets, not armies', 'Present herself as the god Amun\'s chosen child'],
+    ['Priests of Amun who legitimise her', 'Fear of the grown heir, Thutmose III']),
+  f('ezana', 'Ezana', 'King of Aksum', 'Aksum', 'r. c. 320s–360s',
+    { ambition: 0.6, ruthlessness: 0.5, piety: 0.8, caution: 0.5, curiosity: 0.5, pride: 0.6, charisma: 0.6 },
+    ['Adopt Christianity on the counsel of Frumentius', 'Campaign against Meroë and the Beja'], ['His tutor Frumentius']),
+  f('pakal', 'K\'inich Janaab Pakal', 'Holy Lord of Palenque', 'Maya', '603–683',
+    { ambition: 0.6, ruthlessness: 0.3, piety: 0.8, caution: 0.6, curiosity: 0.6, pride: 0.7, charisma: 0.6 },
+    ['Restore Palenque after its defeats', 'Build a tomb-pyramid that links him to the gods'], ['His mother Sak K\'uk\'', 'Threat from Calakmul']),
+  f('sundiata', 'Sundiata Keita', 'Founder of Mali', 'Mali', 'c. 1217–1255',
+    { ambition: 0.7, ruthlessness: 0.4, piety: 0.6, caution: 0.6, curiosity: 0.5, pride: 0.5, charisma: 0.9 },
+    ['Unite the Mande clans against Sosso', 'Rule by an assembly of clans and customary law'], ['The loyalty of the clans', 'His sister Sogolon Kolonkan']),
   f('mansa-musa', 'Mansa Musa', 'King of Mali', 'Mali', 'c. 1280–1337',
     { ambition: 0.6, ruthlessness: 0.3, piety: 0.95, caution: 0.5, curiosity: 0.7, pride: 0.6, charisma: 0.8 },
     ['Make the pilgrimage to Mecca', 'Build mosques and schools in Timbuktu'], []),
@@ -6006,6 +6143,10 @@ const FG = {
 const TRAIT_WORDS = { ambition: 'ambitious', ruthlessness: 'ruthless', piety: 'devout', caution: 'cautious', curiosity: 'curious', pride: 'proud', charisma: 'commanding' };
 const LOW_WORDS = { ambition: 'unambitious', ruthlessness: 'gentle', piety: 'worldly', caution: 'bold', curiosity: 'incurious', pride: 'humble', charisma: 'reserved' };
 
+// "Crown himself emperor" -> "crown myself emperor", "Usurp his nephew's throne" -> "usurp my nephew's throne".
+const firstPerson = (x) => x.replace(/\b(himself|herself)\b/g, 'myself').replace(/\b(his|her)\b/g, 'my')
+  .replace(/\bhe (can|is|will)\b/g, 'I $1').replace(/\blinks him\b/g, 'links me');
+
 function figureThought(figId, civState = null, opts = {}) {
   const fig = FIGURES[figId];
   if (!fig) return null;
@@ -6018,8 +6159,10 @@ function figureThought(figId, civState = null, opts = {}) {
   const k = rng.weighted(strong, (x) => Math.max(0.02, t[x]) ** 2);
   const weak = Object.keys(FG.low).filter((x) => t[x] < 0.2);
   parts.push(weak.length && rng.chance(0.3) ? FG.low[rng.pick(weak)] : rng.pick(FG[k]));
-  if (fig.agenda?.length && rng.chance(0.6)) {
-    const a = rng.pick(fig.agenda);
+  // Agendas are written as history saw them; only intentions (not fates like "Die by ...") are thought aloud.
+  const aims = (fig.agenda || []).filter((x) => !/^(Die|Lose|Fail|Be killed|Fall)\b/.test(x));
+  if (aims.length && rng.chance(0.6)) {
+    const a = firstPerson(rng.pick(aims));
     parts.push((t.caution > 0.6 ? 'In time I must ' : 'I must ') + a.charAt(0).toLowerCase() + a.slice(1).replace(/\.$/, '') + '.');
   }
   return { id: figId, name: fig.name, text: parts.join(' '), trait: k };
@@ -6303,6 +6446,8 @@ const { gameHistory } = (() => {
 
 
 
+
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -6383,7 +6528,10 @@ function tickCiv(c, env, dt) {
 function toGameEvent(c, p) {
   if (!p) return null;
   const echo = p.date !== undefined ? `${fmtY(p.date)}${p.figure ? ' · ' + p.figure.name : ''}` : (p.tags.includes('climate') || p.tags.includes('sky') ? '' : 'An echo of human history');
-  return { id: 'h:' + p.uid, uid: p.uid, title: p.title, echo, big: p.big, sky: p.tags.includes('climate') || p.tags.includes('sky'), figure: p.figure, text: () => esc(p.text), _p: p };
+  return { id: 'h:' + p.uid, uid: p.uid, title: p.title, echo, big: p.big, sky: p.tags.includes('climate') || p.tags.includes('sky'), figure: p.figure,
+    // A private thought of the figure involved, in character; panels may show it as an aside.
+    musing: p.figure ? figureThought(p.figure.id, eng(c).getState(), { seed: p.uid * 7919 + 1 })?.text ?? null : null,
+    text: () => esc(p.text), _p: p };
 }
 
 // Which events open a decision panel. 'key' = real-history track events and big events; the rest
@@ -6425,7 +6573,7 @@ function choose(c, ev, i, influence) {
   const bad = c.pop < popBefore * 0.95 || c.stab < before.stability - 8;
   c.done.push('h' + r.outcome.firedYear + r.outcome.id);
   if (ch.cost > 0) c.acts.push(`${ch.label} (${ev.title.toLowerCase()})`);
-  return { text: r.outcome.text, bad, cost: ch.cost, title: ev.title, label: ch.label };
+  return { text: r.outcome.text, bad, cost: ch.cost, title: ev.title, label: ch.label, resisted: !!r.outcome.resisted };
 }
 
 // main.js calls skyEvent(k) without the civ, so it applies to the civ ticked most recently.
@@ -6987,7 +7135,7 @@ W2S.history = gameHistory;
     const c = G.civ; G.view = { type: 'event', id: ev.id };
     const fig = ev.figure && W2S.historyEngine?.FIGURES?.[ev.figure.id];
     if (fig) { c.met = c.met || []; if (!c.met.includes(fig.id)) c.met.push(fig.id); }
-    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2>${ev.echo ? `<div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div>` : ''}<p>${ev.text(c)}</p>${fig ? figureHTML(fig) : ''}${choiceHTML(H.choicesFor(c, ev))}`);
+    show(`<div class="when">${esc(c.name)} · year ${Math.round(c.year).toLocaleString()} · ${eraOf(c.K)}</div><h2>${esc(ev.title)}</h2>${ev.echo ? `<div class="echo">${ev.sky ? '' : 'Echo of Earth: '}${esc(ev.echo)}</div>` : ''}<p>${ev.text(c)}</p>${ev.musing ? `<p class="musing">${esc(ev.musing)}</p>` : ''}${fig ? figureHTML(fig) : ''}${choiceHTML(H.choicesFor(c, ev))}`);
   }
   // A historical figure's profile: traits decide how they react when the witness meddles.
   function figureHTML(f) {
@@ -7000,7 +7148,7 @@ W2S.history = gameHistory;
     G.inf -= r.cost;
     log(`<b>${esc(r.title)}.</b> ${esc(r.text)}`, r.cost > 0 ? 'act' : r.bad ? 'bad' : '');
     G.view = { type: 'outcome' };
-    show(`<h2>${esc(r.title)}</h2><div class="echo">${r.cost > 0 ? 'You intervened' : 'You watched'}</div><p class="out ${r.bad ? 'bad' : ''}">${esc(r.text)}</p><div class="choices"><button id="cont">Continue</button></div>`);
+    show(`<h2>${esc(r.title)}</h2><div class="echo">${r.resisted ? 'You tried, but they would not be moved' : r.cost > 0 ? 'You intervened' : 'You watched'}</div><p class="out ${r.bad ? 'bad' : ''}">${esc(r.text)}</p><div class="choices"><button id="cont">Continue</button></div>`);
     render();
   }
   const CAUSE = {

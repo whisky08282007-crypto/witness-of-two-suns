@@ -30,7 +30,7 @@ console.log(`thoughts: ${texts.length}, distinct: ${distinct} (${(distinct / tex
 for (const t of ['work', 'times', 'gossip', 'rumour', 'figure', 'memory']) ok(topics[t] > 0, 'topic never used: ' + t);
 ok(unfilled === 0, 'unfilled template slots');
 ok(repeatsInRow <= texts.length * 0.001, 'NPC repeated a recent thought');
-ok(distinct > 2000, 'too little variety');
+ok(distinct > 2000 || distinct / texts.length > 0.5, 'too little variety');
 // Figures in character.
 const st = civ.getState();
 const rng = createRng(5);

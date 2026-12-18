@@ -52,7 +52,7 @@ verbs (wield, read, copy, fire, dismantle, charge in sunlight...) and state such
 
 ## 3. Real-history track (`events/earth-china.js`, `events/earth-world.js`, written)
 
-Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 294 events from the unification
+Default track (`createHistory({ track: 'earth' })`; `'myth'` gives generic events only). 309 events from the unification
 of Egypt (c. 3100 BCE) to the Treaty of Versailles (1919), ending before the rise of Hitler, in these files:
 earth-china.js and earth-china2.js (China, 66), earth-world.js and earth-europe.js (Europe and the Mediterranean),
 earth-asia.js (India, Korea, Japan, Southeast Asia), earth-americas.js, earth-mideast-africa.js (Egypt, Near East,
@@ -65,7 +65,7 @@ Each era maps onto a calendar span (`ERAS[i].dates`), so era progress gives a hi
 reached, waiting while one is still open; chained events (e.g. the First Emperor's death -> Chen Sheng's revolt
 -> Liu Bang) only happen if the earlier choice went the recorded way, so interventions create alternate
 histories. The calendar can't run past the next real event, and an open event resolves as recorded once the next one is
-overdue, so events land within about 19 years of their dates. Tests: all 294 fire in order with no interventions;
+overdue, so events land within about 19 years of their dates. Tests: all 309 fire in order with no interventions;
 intervening prunes the chains (`test/earth.mjs`). `test/data.mjs` checks every real event has a date, source,
 as-recorded choice and valid figure.
 Generic events that duplicate real ones are hidden on this track (`notTrack: ['earth']`).
@@ -119,7 +119,7 @@ object with K, pop (millions), stab, res, year, flags, done, acts, log. The engi
 `civ.hist`, so a civ restored from JSON revives. Only key events (real-history, big, relics) open a panel; the
 rest play out as recorded into the chronicle. `setModal('major')` opens only big events and relics (about 76 panels
 per civilization when only watching, against about 122 for 'key'; single-outcome records never open one); `setModal('all')` opens everything. `skyEvent('hot'|'cold')` fires the
-matching stress event. Relics: set `civ.relic` (the game's relics.apply does) and the engine introduces it.
+matching stress event. Events with a historical figure carry `musing`, a short in-character thought the panel can show as an aside, and `choose()` returns `resisted: true` when the figure refused the witness. Relics: set `civ.relic` (the game's relics.apply does) and the engine introduces it.
 
 `node tools/build-plain.mjs` writes `dist/history-plain.js` (no modules), which sets `W2S.historyEngine` and
 `W2S.history`. To use it, load it in place of `src/history.js`. `node test/adapter.mjs` drives it like main.js.

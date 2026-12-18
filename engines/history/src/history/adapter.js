@@ -7,6 +7,7 @@
 
 import { createHistory } from './engine.js';
 import { ERAS } from './eras.js';
+import { figureThought } from './minds.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,7 +89,10 @@ function tickCiv(c, env, dt) {
 function toGameEvent(c, p) {
   if (!p) return null;
   const echo = p.date !== undefined ? `${fmtY(p.date)}${p.figure ? ' · ' + p.figure.name : ''}` : (p.tags.includes('climate') || p.tags.includes('sky') ? '' : 'An echo of human history');
-  return { id: 'h:' + p.uid, uid: p.uid, title: p.title, echo, big: p.big, sky: p.tags.includes('climate') || p.tags.includes('sky'), figure: p.figure, text: () => esc(p.text), _p: p };
+  return { id: 'h:' + p.uid, uid: p.uid, title: p.title, echo, big: p.big, sky: p.tags.includes('climate') || p.tags.includes('sky'), figure: p.figure,
+    // A private thought of the figure involved, in character; panels may show it as an aside.
+    musing: p.figure ? figureThought(p.figure.id, eng(c).getState(), { seed: p.uid * 7919 + 1 })?.text ?? null : null,
+    text: () => esc(p.text), _p: p };
 }
 
 // Which events open a decision panel. 'key' = real-history track events and big events; the rest
@@ -130,7 +134,7 @@ function choose(c, ev, i, influence) {
   const bad = c.pop < popBefore * 0.95 || c.stab < before.stability - 8;
   c.done.push('h' + r.outcome.firedYear + r.outcome.id);
   if (ch.cost > 0) c.acts.push(`${ch.label} (${ev.title.toLowerCase()})`);
-  return { text: r.outcome.text, bad, cost: ch.cost, title: ev.title, label: ch.label };
+  return { text: r.outcome.text, bad, cost: ch.cost, title: ev.title, label: ch.label, resisted: !!r.outcome.resisted };
 }
 
 // main.js calls skyEvent(k) without the civ, so it applies to the civ ticked most recently.

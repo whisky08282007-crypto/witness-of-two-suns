@@ -181,6 +181,10 @@ const FG = {
 const TRAIT_WORDS = { ambition: 'ambitious', ruthlessness: 'ruthless', piety: 'devout', caution: 'cautious', curiosity: 'curious', pride: 'proud', charisma: 'commanding' };
 const LOW_WORDS = { ambition: 'unambitious', ruthlessness: 'gentle', piety: 'worldly', caution: 'bold', curiosity: 'incurious', pride: 'humble', charisma: 'reserved' };
 
+// "Crown himself emperor" -> "crown myself emperor", "Usurp his nephew's throne" -> "usurp my nephew's throne".
+const firstPerson = (x) => x.replace(/\b(himself|herself)\b/g, 'myself').replace(/\b(his|her)\b/g, 'my')
+  .replace(/\bhe (can|is|will)\b/g, 'I $1').replace(/\blinks him\b/g, 'links me');
+
 export function figureThought(figId, civState = null, opts = {}) {
   const fig = FIGURES[figId];
   if (!fig) return null;
@@ -193,8 +197,10 @@ export function figureThought(figId, civState = null, opts = {}) {
   const k = rng.weighted(strong, (x) => Math.max(0.02, t[x]) ** 2);
   const weak = Object.keys(FG.low).filter((x) => t[x] < 0.2);
   parts.push(weak.length && rng.chance(0.3) ? FG.low[rng.pick(weak)] : rng.pick(FG[k]));
-  if (fig.agenda?.length && rng.chance(0.6)) {
-    const a = rng.pick(fig.agenda);
+  // Agendas are written as history saw them; only intentions (not fates like "Die by ...") are thought aloud.
+  const aims = (fig.agenda || []).filter((x) => !/^(Die|Lose|Fail|Be killed|Fall)\b/.test(x));
+  if (aims.length && rng.chance(0.6)) {
+    const a = firstPerson(rng.pick(aims));
     parts.push((t.caution > 0.6 ? 'In time I must ' : 'I must ') + a.charAt(0).toLowerCase() + a.slice(1).replace(/\.$/, '') + '.');
   }
   return { id: figId, name: fig.name, text: parts.join(' '), trait: k };
